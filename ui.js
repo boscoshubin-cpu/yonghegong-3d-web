@@ -1,16 +1,16 @@
 'use strict';
 
 (() => {
-  // 1. 入宫序幕平滑溶入（点击可立即跳过，绝不阻塞交互）
+  // 1. 入宫序幕极速溶入（几乎零等待，配合 3D 电影推镜秒入大殿）
   const curtain = document.getElementById('intro-curtain');
   if (curtain) {
     const dismiss = () => {
       if (curtain.classList.contains('gone')) return;
       curtain.classList.add('gone');
-      setTimeout(() => curtain.remove(), 950);
+      setTimeout(() => curtain.remove(), 650);
     };
     curtain.addEventListener('click', dismiss);
-    requestAnimationFrame(() => setTimeout(dismiss, 750));
+    requestAnimationFrame(() => setTimeout(dismiss, 240));
   }
 
   // 2. 清净模式（隐藏全部 HUD 纯粹赏景 / 礼佛）
@@ -233,7 +233,7 @@
     [document.getElementById('action-menu'), document.querySelector('.hud-dock'), 'actions']
   ];
   const extraTools = ['btn-crowd', 'btn-temple'].map(id => document.getElementById(id));
-  const home = document.querySelector('.hud-left');
+  const home = document.getElementById('pouch-grid') || document.querySelector('.hud-left');
   function setMenu(name) {
     document.body.dataset.mobileMenu = name;
     for (const [button, , key] of menus) {

@@ -3,6 +3,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const zlib = require('node:zlib');
 
 const port = Number(process.env.PORT || process.env.SANSA3D_PORT || 18766);
 const host = process.env.HOST || process.env.SANSA3D_HOST || '0.0.0.0';
@@ -28,6 +29,8 @@ const mime = {
 };
 
 const STATIC_CACHE_EXTS = new Set(['.mp3', '.wav', '.png', '.jpg', '.jpeg', '.webp', '.glb', '.gltf', '.bin', '.wasm']);
+const REVALIDATE_CACHE_EXTS = new Set(['.js', '.css', '.svg']);
+const COMPRESS_EXTS = new Set(['.html', '.css', '.js', '.json', '.svg', '.glb', '.gltf', '.txt']);
 
 /* ================= 基础公网防刷与限流 ================= */
 const ipBuckets = new Map();
@@ -472,13 +475,39 @@ const server = http.createServer(async (req, res) => {
   fs.stat(file, (err, stat) => {
     if (err || !stat.isFile()) { res.writeHead(404); res.end('Not Found'); return; }
     const ext = path.extname(file).toLowerCase();
-    res.writeHead(200, {
+    const etag = 'W/"' + stat.size.toString(16) + '-' + Math.floor(stat.mtimeMs).toString(16) + '"';
+    const cacheControl = STATIC_CACHE_EXTS.has(ext)
+      ? 'public, max-age=2592000, immutable'
+      : (REVALIDATE_CACHE_EXTS.has(ext) ? 'public, max-age=3600, must-revalidate' : 'no-cache');
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, { 'ETag': etag, 'Cache-Control': cacheControl, 'Vary': 'Accept-Encoding' });
+      res.end();
+      return;
+    }
+    const headers = {
       'Content-Type': mime[ext] || 'application/octet-stream',
-      'Content-Length': stat.size,
-      'Cache-Control': STATIC_CACHE_EXTS.has(ext) ? 'public, max-age=604800' : 'no-cache',
+      'Cache-Control': cacheControl,
+      'ETag': etag,
+      'Vary': 'Accept-Encoding',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'same-origin'
-    });
+    };
+    const ae = String(req.headers['accept-encoding'] || '');
+    const canCompress = COMPRESS_EXTS.has(ext) && stat.size >= 1024 && req.method !== 'HEAD';
+    if (canCompress && ae.includes('br')) {
+      headers['Content-Encoding'] = 'br';
+      res.writeHead(200, headers);
+      fs.createReadStream(file).pipe(zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } })).pipe(res);
+      return;
+    }
+    if (canCompress && ae.includes('gzip')) {
+      headers['Content-Encoding'] = 'gzip';
+      res.writeHead(200, headers);
+      fs.createReadStream(file).pipe(zlib.createGzip({ level: 6 })).pipe(res);
+      return;
+    }
+    headers['Content-Length'] = stat.size;
+    res.writeHead(200, headers);
     if (req.method === 'HEAD') { res.end(); return; }
     fs.createReadStream(file).pipe(res);
   });

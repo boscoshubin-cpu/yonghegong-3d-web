@@ -65,76 +65,77 @@
   censerWarmGlow.position.set(0, 3.2, 2.2);
   scene.add(censerWarmGlow);
 
-  // 3. 高精写实 PBR 材质细腻度全面升级（1024px 青砖墁地 + 粗糙度贴图 + 扇形银杏叶）
-  // 3A. 1024×1024 故宫/雍和宫「工字错缝青砖墁地」漫反射 + 粗糙度 + 凹凸贴图
-  const imperialBrickDiffuse = makeTex(1024, 1024, (c, w, h) => {
-    c.fillStyle = '#48453e';
-    c.fillRect(0, 0, w, h);
-    const rows = 16, cols = 8;
-    const bh = h / rows, bw = w / cols;
-    for (let r = 0; r < rows; r++) {
-      const offset = (r % 2) * (bw * 0.5);
-      for (let col = -1; col <= cols; col++) {
-        const bx = col * bw + offset;
-        const by = r * bh;
-        const seed = Math.abs((r * 73 + col * 139 + 17) % 100);
-        const luma = 96 + (seed % 32) - 14;
-        const warm = (seed % 11) - 4;
-        const grad = c.createLinearGradient(bx, by, bx + bw, by + bh);
-        grad.addColorStop(0, `rgb(${luma + warm + 4},${luma + warm + 1},${luma - 5})`);
-        grad.addColorStop(0.55, `rgb(${luma + warm},${luma + warm - 2},${luma - 7})`);
-        grad.addColorStop(1, `rgb(${luma + warm - 7},${luma + warm - 8},${luma - 12})`);
-        c.fillStyle = grad;
-        c.fillRect(bx + 2.5, by + 2.5, bw - 5, bh - 5);
-        // 砖面微风化颗粒与磨光包浆
-        for (let k = 0; k < 22; k++) {
-          c.fillStyle = k % 3 === 0 ? 'rgba(255,246,226,0.065)' : 'rgba(20,18,14,0.085)';
-          const gx = bx + 4 + ((seed * 19 + k * 41) % Math.max(4, bw - 8));
-          const gy = by + 4 + ((seed * 29 + k * 23) % Math.max(4, bh - 8));
-          c.fillRect(gx, gy, 2 + (k % 3), 2);
+  // 3. 高精写实 PBR 材质细腻度异步升级（首帧先出画面，空闲时再烘焙 1024px 青砖墁地，不阻塞进场）
+  const scheduleHighResBrick = window.requestIdleCallback
+    ? fn => window.requestIdleCallback(fn, { timeout: 220 })
+    : fn => setTimeout(fn, 45);
+
+  scheduleHighResBrick(() => {
+    if (!ground || !ground.material) return;
+    const imperialBrickDiffuse = makeTex(1024, 1024, (c, w, h) => {
+      c.fillStyle = '#48453e';
+      c.fillRect(0, 0, w, h);
+      const rows = 16, cols = 8;
+      const bh = h / rows, bw = w / cols;
+      for (let r = 0; r < rows; r++) {
+        const offset = (r % 2) * (bw * 0.5);
+        for (let col = -1; col <= cols; col++) {
+          const bx = col * bw + offset;
+          const by = r * bh;
+          const seed = Math.abs((r * 73 + col * 139 + 17) % 100);
+          const luma = 96 + (seed % 32) - 14;
+          const warm = (seed % 11) - 4;
+          const grad = c.createLinearGradient(bx, by, bx + bw, by + bh);
+          grad.addColorStop(0, `rgb(${luma + warm + 4},${luma + warm + 1},${luma - 5})`);
+          grad.addColorStop(0.55, `rgb(${luma + warm},${luma + warm - 2},${luma - 7})`);
+          grad.addColorStop(1, `rgb(${luma + warm - 7},${luma + warm - 8},${luma - 12})`);
+          c.fillStyle = grad;
+          c.fillRect(bx + 2.5, by + 2.5, bw - 5, bh - 5);
+          for (let k = 0; k < 22; k++) {
+            c.fillStyle = k % 3 === 0 ? 'rgba(255,246,226,0.065)' : 'rgba(20,18,14,0.085)';
+            const gx = bx + 4 + ((seed * 19 + k * 41) % Math.max(4, bw - 8));
+            const gy = by + 4 + ((seed * 29 + k * 23) % Math.max(4, bh - 8));
+            c.fillRect(gx, gy, 2 + (k % 3), 2);
+          }
+          c.strokeStyle = 'rgba(235,226,208,0.12)';
+          c.lineWidth = 1;
+          c.strokeRect(bx + 3, by + 3, bw - 6, bh - 6);
         }
-        // 砖缝边缘细微高光倒角
-        c.strokeStyle = 'rgba(235,226,208,0.12)';
-        c.lineWidth = 1;
-        c.strokeRect(bx + 3, by + 3, bw - 6, bh - 6);
       }
-    }
-  }, 24, 24);
+    }, 24, 24);
 
-  const imperialBrickRough = makeTex(512, 512, (c, w, h) => {
-    c.fillStyle = '#f2f2f2'; // 砖缝保持完全哑光
-    c.fillRect(0, 0, w, h);
-    const rows = 16, cols = 8;
-    const bh = h / rows, bw = w / cols;
-    for (let r = 0; r < rows; r++) {
-      const offset = (r % 2) * (bw * 0.5);
-      for (let col = -1; col <= cols; col++) {
-        const bx = col * bw + offset;
-        const by = r * bh;
-        const seed = Math.abs((r * 53 + col * 97) % 60);
-        // 砖面中部经百年踩踏略带温润反光（金秋斜阳拉出细腻地面高光）
-        const v = 132 + seed;
-        c.fillStyle = `rgb(${v},${v},${v})`;
-        c.fillRect(bx + 2, by + 2, bw - 4, bh - 4);
+    const imperialBrickRough = makeTex(512, 512, (c, w, h) => {
+      c.fillStyle = '#f2f2f2';
+      c.fillRect(0, 0, w, h);
+      const rows = 16, cols = 8;
+      const bh = h / rows, bw = w / cols;
+      for (let r = 0; r < rows; r++) {
+        const offset = (r % 2) * (bw * 0.5);
+        for (let col = -1; col <= cols; col++) {
+          const bx = col * bw + offset;
+          const by = r * bh;
+          const seed = Math.abs((r * 53 + col * 97) % 60);
+          const v = 132 + seed;
+          c.fillStyle = `rgb(${v},${v},${v})`;
+          c.fillRect(bx + 2, by + 2, bw - 4, bh - 4);
+        }
       }
-    }
-  }, 24, 24, false);
+    }, 24, 24, false);
 
-  const imperialBrickBump = makeTex(512, 512, (c, w, h) => {
-    c.fillStyle = '#1a1a1a';
-    c.fillRect(0, 0, w, h);
-    const rows = 16, cols = 8;
-    const bh = h / rows, bw = w / cols;
-    for (let r = 0; r < rows; r++) {
-      const offset = (r % 2) * (bw * 0.5);
-      for (let col = -1; col <= cols; col++) {
-        c.fillStyle = '#dcdcdc';
-        c.fillRect(col * bw + offset + 2, r * bh + 2, bw - 4, bh - 4);
+    const imperialBrickBump = makeTex(512, 512, (c, w, h) => {
+      c.fillStyle = '#1a1a1a';
+      c.fillRect(0, 0, w, h);
+      const rows = 16, cols = 8;
+      const bh = h / rows, bw = w / cols;
+      for (let r = 0; r < rows; r++) {
+        const offset = (r % 2) * (bw * 0.5);
+        for (let col = -1; col <= cols; col++) {
+          c.fillStyle = '#dcdcdc';
+          c.fillRect(col * bw + offset + 2, r * bh + 2, bw - 4, bh - 4);
+        }
       }
-    }
-  }, 24, 24, false);
+    }, 24, 24, false);
 
-  if (ground && ground.material) {
     ground.material.map = imperialBrickDiffuse;
     ground.material.roughnessMap = imperialBrickRough;
     ground.material.bumpMap = imperialBrickBump;
@@ -143,7 +144,7 @@
     ground.material.metalness = 0.06;
     ground.material.envMapIntensity = 0.85;
     ground.material.needsUpdate = true;
-  }
+  });
 
   // 3B. 黄琉璃瓦、朱砂宫墙、大漆红柱、汉白玉与青铜器高光细节拉满
   if (goldRoofMat) {
