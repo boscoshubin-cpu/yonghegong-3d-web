@@ -2321,3 +2321,14 @@ body.viewing-statue :is(.hud-top, .hall-switcher, .hud-dock, .move-pad, .sit-hud
   .pouch-grid { display: contents; }
 }
 
+
+/* ================= 中英文切换按钮与英文排版微调 ================= */
+.pill-lang {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--accent-bright);
+}
+body.lang-en .dock-btn { min-width: 64px; }
+body.lang-en .dock-txt { letter-spacing: 0.01em; font-size: 10.5px; }
+body.lang-en .wish-tab { font-size: 11px; }
+body.lang-en .hall-switcher { width: min(388px, calc(100vw - 36px)); }
