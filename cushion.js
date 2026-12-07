@@ -9,7 +9,7 @@
     goldMat, antiqueGoldMat, playSound, showToast, spawnZenWord
   } = api;
 
-  /* ================= 1. 五阶打坐禅座成长体系 ================= */
+  /* ================= 1. 五阶打坐禅座成长体系（慢节奏长线修持） ================= */
   const CUSHION_TIERS = [
     {
       id: 'straw', level: 1, name: '素麻蒲团', reqSec: 0,
@@ -17,23 +17,23 @@
       desc: '质朴粗麻手工编织圆蒲团，伴随柔和淡暖定心光环。'
     },
     {
-      id: 'brocade', level: 2, name: '朱红织锦拜垫', reqSec: 30,
-      badge: '打坐 30 秒解锁', swatch: '#8f241c',
+      id: 'brocade', level: 2, name: '朱红织锦拜垫', reqSec: 300,
+      badge: '静坐 5 分钟解锁', swatch: '#8f241c',
       desc: '雍和宫御制朱红锦缎与金边回纹，静坐时脚下浮现金色法轮光环。'
     },
     {
-      id: 'rosewood', level: 3, name: '紫檀雕花法座', reqSec: 120,
-      badge: '打坐 2 分钟解锁', swatch: '#4f231e',
+      id: 'rosewood', level: 3, name: '紫檀雕花法座', reqSec: 1200,
+      badge: '静坐 20 分钟解锁', swatch: '#4f231e',
       desc: '沉稳紫檀雕花方台配软锦坐垫，入定时檀香金粒子袅袅升腾。'
     },
     {
-      id: 'jade_lotus', level: 4, name: '青玉荷莲禅台', reqSec: 300,
-      badge: '打坐 5 分钟解锁', swatch: '#5fa395',
+      id: 'jade_lotus', level: 4, name: '青玉荷莲禅台', reqSec: 3600,
+      badge: '静坐 1 小时解锁', swatch: '#5fa395',
       desc: '温润青白玉八瓣立体莲花禅台，花瓣随呼吸节律柔和舒展发光。'
     },
     {
-      id: 'gold_lotus', level: 5, name: '九品金莲宝座', reqSec: 600,
-      badge: '打坐 10 分钟解锁', swatch: '#eab949',
+      id: 'gold_lotus', level: 5, name: '九品金莲宝座', reqSec: 10800,
+      badge: '静坐 3 小时解锁', swatch: '#eab949',
       desc: '皇家鎏金九瓣双层金莲宝座，环绕双层旋转祥云光轮与流金星点。'
     }
   ];
@@ -237,8 +237,10 @@
 
   function fmtDur(sec) {
     const s = Math.floor(sec || 0);
-    const m = Math.floor(s / 60);
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
     const r = s % 60;
+    if (h > 0) return h + '小时' + (m > 0 ? m + '分' : '');
     return m > 0 ? (m + '分' + (r < 10 ? '0' : '') + r + '秒') : (r + '秒');
   }
 
@@ -299,9 +301,16 @@
 
   const breathBtn = document.getElementById('sit-breath-toggle');
   const breathBox = document.getElementById('sit-breath-box');
+  const comboEl = document.getElementById('sit-combo-txt');
+  let breathInWindow = false;
+  let breathCycleIdx = 0;
+  let lastMatchedCycle = -1;
+  let focusCombo = 0;
+
   function syncBreathUI() {
     if (breathBtn) breathBtn.textContent = '呼吸引导：' + (prefs.breathOn ? '开' : '关');
     if (breathBox) breathBox.classList.toggle('hidden', !prefs.breathOn);
+    if (comboEl) comboEl.classList.toggle('hidden', !prefs.breathOn);
   }
   syncBreathUI();
   if (breathBtn) {
@@ -311,20 +320,36 @@
       syncBreathUI();
     };
   }
+
+  function handleMindfulTap(kind) {
+    playSound(kind === 'bell' ? 'bell' : 'wood');
+    spawnZenWord(kind === 'bell' ? 'sit' : 'wood');
+    if (!prefs.breathOn || player.pose !== 'sit') return;
+
+    if (breathInWindow) {
+      if (breathCycleIdx === lastMatchedCycle) {
+        showToast('本轮屏息已合拍 · 静候下一轮气息', 1600);
+        return;
+      }
+      lastMatchedCycle = breathCycleIdx;
+      focusCombo++;
+      journal.sit = (journal.sit || 0) + 10;
+      if (typeof api.recordMindfulSitBonus === 'function') {
+        api.recordMindfulSitBonus(10);
+      }
+      if (comboEl) comboEl.textContent = '气息相合 · 定心连击 ×' + focusCombo + '（每次 +10秒修持）';
+      showToast('气息相合 · 禅定 +10秒（连击 ×' + focusCombo + '）', 2200);
+    } else {
+      focusCombo = 0;
+      if (comboEl) comboEl.textContent = '随息定心 · 屏息亮金时轻敲木鱼或清磬合拍';
+      showToast('静候「屏息」金光亮起时轻敲，可触发随息定心', 2000);
+    }
+  }
+
   const sitWoodBtn = document.getElementById('sit-tap-wood');
-  if (sitWoodBtn) {
-    sitWoodBtn.onclick = () => {
-      playSound('wood');
-      spawnZenWord('wood');
-    };
-  }
+  if (sitWoodBtn) sitWoodBtn.onclick = () => handleMindfulTap('wood');
   const sitBellBtn = document.getElementById('sit-tap-bell');
-  if (sitBellBtn) {
-    sitBellBtn.onclick = () => {
-      playSound('bell');
-      spawnZenWord('sit');
-    };
-  }
+  if (sitBellBtn) sitBellBtn.onclick = () => handleMindfulTap('bell');
 
   /* ================= 4. 主循环：实时升级检测、3D 禅座特效与呼吸引导 ================= */
   let sessionSitSec = 0;
@@ -342,6 +367,9 @@
     if (isSitting) {
       if (!wasSitting) {
         sessionSitSec = 0;
+        focusCombo = 0;
+        lastMatchedCycle = -1;
+        if (comboEl) comboEl.textContent = '随息定心 · 屏息亮金时轻敲木鱼或清磬合拍';
         applyActiveCushionMesh();
       }
       sessionSitSec += dt;
@@ -366,7 +394,8 @@
       // 每 5 秒自动保存打坐时长，防止刷新丢失
       if (total - lastSaveSec >= 5) {
         lastSaveSec = total;
-        try { localStorage.setItem('yonghegong3d.journal.v2', JSON.stringify(journal)); } catch (e) {}
+        if (typeof api.saveJournal === 'function') api.saveJournal();
+        else { try { localStorage.setItem('yonghegong3d.journal.v2', JSON.stringify(journal)); } catch (e) {} }
       }
 
       // 更新悬浮进度卡
@@ -385,9 +414,11 @@
         if (barEl) barEl.style.width = '100%';
       }
 
-      // 呼吸引导（10秒一轮：吸4s / 屏2s / 呼4s）
+      // 呼吸引导（10秒一轮：吸4s / 屏2s / 呼4s，屏息窗口触发「随息定心」）
       if (prefs.breathOn) {
         const phase = t % 10;
+        breathCycleIdx = Math.floor(t / 10);
+        breathInWindow = phase >= 3.8 && phase <= 6.3;
         const orb = document.getElementById('breath-orb');
         const txt = document.getElementById('breath-txt');
         let scale = 1;
@@ -396,12 +427,13 @@
           scale = 0.72 + (phase / 4) * 0.42;
           label = '缓缓吸气 · ' + Math.ceil(4 - phase) + 's';
         } else if (phase < 6) {
-          scale = 1.14;
-          label = '静心屏息 · ' + Math.ceil(6 - phase) + 's';
+          scale = 1.16;
+          label = breathCycleIdx === lastMatchedCycle ? '气息相合 · 静心保持' : '静心屏息 · 轻敲木鱼/清磬';
         } else {
           scale = 1.14 - ((phase - 6) / 4) * 0.42;
           label = '舒缓呼气 · ' + Math.ceil(10 - phase) + 's';
         }
+        if (breathBox) breathBox.classList.toggle('in-window', breathInWindow && breathCycleIdx !== lastMatchedCycle);
         if (orb) orb.style.transform = 'scale(' + scale.toFixed(3) + ')';
         if (txt) txt.textContent = label;
       }

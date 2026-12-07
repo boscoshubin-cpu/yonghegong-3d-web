@@ -1,16 +1,16 @@
 'use strict';
 
 (() => {
-  // 1. 入宫序幕极速溶入（几乎零等待，配合 3D 电影推镜秒入大殿）
+  // 1. 入宫序幕平滑溶入（点击可立即跳过，绝不阻塞交互）
   const curtain = document.getElementById('intro-curtain');
   if (curtain) {
     const dismiss = () => {
       if (curtain.classList.contains('gone')) return;
       curtain.classList.add('gone');
-      setTimeout(() => curtain.remove(), 650);
+      setTimeout(() => curtain.remove(), 950);
     };
     curtain.addEventListener('click', dismiss);
-    requestAnimationFrame(() => setTimeout(dismiss, 240));
+    requestAnimationFrame(() => setTimeout(dismiss, 750));
   }
 
   // 2. 清净模式（隐藏全部 HUD 纯粹赏景 / 礼佛）
@@ -95,32 +95,10 @@
       if (moveRing) moveRing.classList.remove('active');
     });
 
-    // 摇杆拖拽 + 四向按钮点按（兼容鼠标与触控）
+    // 摇杆拖拽 + 方向键按住（兼容鼠标与触控）
     if (moveRing && moveKnob) {
       let dragId = null;
-      const maxR = 26;
-
-      Object.values(dirBtns).forEach(btn => {
-        if (!btn) return;
-        btn.addEventListener('pointerdown', e => {
-          e.stopPropagation();
-          padVec.x = parseFloat(btn.dataset.dx || '0');
-          padVec.z = parseFloat(btn.dataset.dz || '0');
-          padVec.active = true;
-          moveKnob.style.transform = `translate(${(padVec.x * maxR * 0.85).toFixed(1)}px, ${(padVec.z * maxR * 0.85).toFixed(1)}px)`;
-        });
-        const stopDir = e => {
-          if (dragId !== null) return;
-          e.stopPropagation();
-          padVec.x = 0;
-          padVec.z = 0;
-          padVec.active = false;
-          moveKnob.style.transform = 'translate(0px, 0px)';
-        };
-        btn.addEventListener('pointerup', stopDir);
-        btn.addEventListener('pointerleave', stopDir);
-        btn.addEventListener('pointercancel', stopDir);
-      });
+      const maxR = 30;
 
       const updateStick = (clientX, clientY) => {
         const rect = moveRing.getBoundingClientRect();
@@ -233,7 +211,7 @@
     [document.getElementById('action-menu'), document.querySelector('.hud-dock'), 'actions']
   ];
   const extraTools = ['btn-crowd', 'btn-temple'].map(id => document.getElementById(id));
-  const home = document.getElementById('pouch-grid') || document.querySelector('.hud-left');
+  const home = document.querySelector('.hud-left');
   function setMenu(name) {
     document.body.dataset.mobileMenu = name;
     for (const [button, , key] of menus) {
@@ -271,7 +249,6 @@
   }
   portrait.addEventListener('change', adapt);
   adapt();
-
   // 同步「五殿造像 · 观像模式」底部藏品铭牌标题
   const figSelect = document.getElementById('figure-select');
   const plaqueTitle = document.getElementById('statue-plaque-title');

@@ -1063,6 +1063,9 @@
   function selectHall(hallId, moveCamera) {
     const cfg = HALLS.find(h => h.id === hallId) || HALLS[1];
     activeHallId = cfg.id;
+    if (typeof api.setCurrentHallId === 'function') api.setCurrentHallId(cfg.id);
+    if (typeof api.syncHallBadges === 'function') api.syncHallBadges();
+
     focusedIndex = 0;
     chooser.replaceChildren(...placed[cfg.id].map(slot => new Option(slot.name, slot.asset)));
     chooser.hidden = placed[cfg.id].length === 1;
