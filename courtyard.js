@@ -165,8 +165,36 @@ function buildAutumnGarden(scene, makeTex) {
     const t=trees[i%4];drifting.setColorAt(i,palette.setHex(leafColors[i%5]));
     return {x:t[0]+between(-2,2),z:t[1]+between(-2,2),y:between(5,8.4),phase:rand(),rate:between(.05,.102),a:rand()*tau};
   });
+  let lastSeason = '';
   return {addTree,update(time,mood){
-    clock.value=time;drifting.visible=mood!=='night';
+    clock.value=time;
+    const isWinter = mood === 'winter';
+    if (mood !== lastSeason) {
+      lastSeason = mood;
+      litter.visible = !isWinter;
+      if (isWinter) {
+        foliage.gold.color.setHex(0xeaf2fa);
+        foliage.gold.emissive.setHex(0x8a9eb5);
+        foliage.gold.emissiveIntensity = 0.56;
+        foliage.pine.color.setHex(0xd4e5ef);
+        foliage.pine.emissive.setHex(0x526c75);
+        foliage.pine.emissiveIntensity = 0.46;
+        foliage.red.color.setHex(0xebd8d6);
+        foliage.red.emissive.setHex(0x7c5a58);
+        foliage.red.emissiveIntensity = 0.46;
+      } else {
+        foliage.gold.color.setHex(0xffffff);
+        foliage.gold.emissive.setHex(0x675222);
+        foliage.gold.emissiveIntensity = 0.42;
+        foliage.pine.color.setHex(0xffffff);
+        foliage.pine.emissive.setHex(0x303d28);
+        foliage.pine.emissiveIntensity = 0.42;
+        foliage.red.color.setHex(0xffffff);
+        foliage.red.emissive.setHex(0x583522);
+        foliage.red.emissiveIntensity = 0.42;
+      }
+    }
+    drifting.visible = mood !== 'night' && !isWinter;
     if(!drifting.visible)return;
     leaves.forEach((l,i)=>{
       const f=(l.phase+l.rate*time)%1, w=f*tau+l.a;

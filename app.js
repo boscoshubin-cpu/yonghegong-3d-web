@@ -108,21 +108,26 @@
     incense: ['三炷清香', '事业顺遂', '贵人相助'],
     lot: ['灵签初落', '吉运将至']
   };
-  // 电影级京城古刹三时天色（通透晴秋金光 / 残阳红墙 / 玄夜宫灯）
+  // 电影级京城古刹四时天色（通透晴秋金光 / 残阳红墙 / 玄夜宫灯 / 京冬飞雪）
   const MOODS = [
     { id: 'day', label: '宫廷金秋', skyTop: '#285485', skyMid: '#86accb', skyBot: '#f2d6a6', fog: 0xd8c8ac, fogDensity: 0.0031, sunColor: 0xffe0a8, sunInt: 1.85, sunPos: [-32, 21, 22], ambSky: 0xc2daf2, ambGnd: 0x5c4330, ambInt: 0.76, hallInt: 3.3, lanternInt: 0.5 },
     { id: 'dusk', label: '斜阳红墙', skyTop: '#1d1c38', skyMid: '#944332', skyBot: '#f09c54', fog: 0x8f503a, fogDensity: 0.0056, sunColor: 0xff8f42, sunInt: 2.2, sunPos: [-36, 13, 22], ambSky: 0x9c6658, ambGnd: 0x331d16, ambInt: 0.56, hallInt: 4.1, lanternInt: 2.0 },
-    { id: 'night', label: '夜宫灯影', skyTop: '#050a14', skyMid: '#101c30', skyBot: '#1e283b', fog: 0x0d1422, fogDensity: 0.0082, sunColor: 0x8bb4e8, sunInt: 0.68, sunPos: [-22, 34, -24], ambSky: 0x344a6e, ambGnd: 0x18120e, ambInt: 0.45, hallInt: 5.0, lanternInt: 3.1 }
+    { id: 'night', label: '夜宫灯影', skyTop: '#050a14', skyMid: '#101c30', skyBot: '#1e283b', fog: 0x0d1422, fogDensity: 0.0082, sunColor: 0x8bb4e8, sunInt: 0.68, sunPos: [-22, 34, -24], ambSky: 0x344a6e, ambGnd: 0x18120e, ambInt: 0.45, hallInt: 5.0, lanternInt: 3.1 },
+    { id: 'winter', label: '京冬飞雪', skyTop: '#355475', skyMid: '#94aec7', skyBot: '#e8eef5', fog: 0xd8e2ec, fogDensity: 0.0044, sunColor: 0xfff0d8, sunInt: 1.72, sunPos: [-28, 22, 24], ambSky: 0xdce8f5, ambGnd: 0x748292, ambInt: 0.88, hallInt: 4.1, lanternInt: 1.85 }
   ];
 
   function loadJournal() {
     const base = {
       hands: 0, bow: 0, wood: 0, beads: 0, sit: 0, wheel: 0, incense: 0,
-      sound: true, mood: 'day', beadMat: 'ash', robe: 'saffron', wishType: 'career'
+      sound: true, mood: 'winter', beadMat: 'ash', robe: 'saffron', wishType: 'career'
     };
     try {
       const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-      if (raw && typeof raw === 'object') return Object.assign(base, raw);
+      if (raw && typeof raw === 'object') Object.assign(base, raw);
+      if (!localStorage.getItem('yhg_winter_v1')) {
+        base.mood = 'winter';
+        localStorage.setItem('yhg_winter_v1', '1');
+      }
     } catch (e) {}
     return base;
   }

@@ -141,6 +141,7 @@
     '京秋金昼': 'Autumn Sun',
     '斜阳红墙': 'Golden Dusk',
     '夜宫灯影': 'Lantern Night',
+    '京冬飞雪': 'Winter Snow',
     '有声': 'Sound',
     '静音': 'Muted',
     '进大殿': 'Enter Hall',
@@ -311,15 +312,15 @@
     if (currentLang === 'en' && HALL_EN[hallId]) {
       if (dTitle) {
         if (!dTitle.dataset.zhOrig || /[\u4e00-\u9fa5]/.test(dTitle.textContent)) dTitle.dataset.zhOrig = dTitle.textContent;
-        dTitle.textContent = HALL_EN[hallId].title;
+        if (dTitle.textContent !== HALL_EN[hallId].title) dTitle.textContent = HALL_EN[hallId].title;
       }
       if (dWish) {
         if (!dWish.dataset.zhOrig || /[\u4e00-\u9fa5]/.test(dWish.textContent)) dWish.dataset.zhOrig = dWish.textContent;
-        dWish.textContent = HALL_EN[hallId].wish;
+        if (dWish.textContent !== HALL_EN[hallId].wish) dWish.textContent = HALL_EN[hallId].wish;
       }
       if (dDesc) {
         if (!dDesc.dataset.zhOrig || /[\u4e00-\u9fa5]/.test(dDesc.textContent)) dDesc.dataset.zhOrig = dDesc.textContent;
-        dDesc.textContent = HALL_EN[hallId].desc;
+        if (dDesc.textContent !== HALL_EN[hallId].desc) dDesc.textContent = HALL_EN[hallId].desc;
       }
     } else if (currentLang === 'zh') {
       [dTitle, dWish, dDesc].forEach(el => {

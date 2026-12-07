@@ -434,6 +434,137 @@
   const hallDust = new THREE.Points(dustGeo, dustMat);
   scene.add(hallDust);
 
+  // 12. 京冬飞雪：3D 飘雪粒子 + 庭院薄雪霜地 + 宫墙/栏杆/屋檐积雪
+  const snowTex = makeTex(64, 64, (c, w, h) => {
+    const g = c.createRadialGradient(w / 2, h / 2, 1, w / 2, h / 2, w / 2);
+    g.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+    g.addColorStop(0.42, 'rgba(236, 245, 255, 0.72)');
+    g.addColorStop(1, 'rgba(220, 236, 255, 0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+  });
+  const snowCount = 680;
+  const snowPos = new Float32Array(snowCount * 3);
+  const snowMeta = new Float32Array(snowCount * 3);
+  for (let i = 0; i < snowCount; i++) {
+    snowPos[i * 3] = (Math.random() - 0.5) * 62;
+    snowPos[i * 3 + 1] = 0.4 + Math.random() * 23;
+    snowPos[i * 3 + 2] = -24 + Math.random() * 52;
+    snowMeta[i * 3] = 1.05 + Math.random() * 1.45;
+    snowMeta[i * 3 + 1] = Math.random() * Math.PI * 2;
+    snowMeta[i * 3 + 2] = 0.25 + Math.random() * 0.45;
+  }
+  const snowGeo = new THREE.BufferGeometry();
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  const snowMat = new THREE.PointsMaterial({
+    map: snowTex, color: 0xf7fbff, size: 0.22,
+    transparent: true, opacity: 0.88, depthWrite: false
+  });
+  const snowPoints = new THREE.Points(snowGeo, snowMat);
+  snowPoints.visible = false;
+  scene.add(snowPoints);
+
+  const winterSnowGroup = new THREE.Group();
+  winterSnowGroup.visible = false;
+
+  // 庭院青砖薄雪覆盖贴图（中轴御路略微清扫露砖，两侧庭院积雪更厚）
+  const frostGroundTex = makeTex(512, 512, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    const bg = c.createRadialGradient(w * 0.5, h * 0.5, w * 0.06, w * 0.5, h * 0.5, w * 0.5);
+    bg.addColorStop(0, 'rgba(240, 246, 252, 0.54)');
+    bg.addColorStop(0.55, 'rgba(235, 243, 250, 0.72)');
+    bg.addColorStop(1, 'rgba(225, 235, 246, 0.25)');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 160; i++) {
+      const px = ((i * 137) % w);
+      const py = ((i * 223) % h);
+      const r = 14 + (i % 28);
+      const pg = c.createRadialGradient(px, py, 2, px, py, r);
+      pg.addColorStop(0, 'rgba(255, 255, 255, 0.36)');
+      pg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      c.fillStyle = pg;
+      c.beginPath();
+      c.arc(px, py, r, 0, Math.PI * 2);
+      c.fill();
+    }
+    const pathGrad = c.createLinearGradient(w * 0.43, 0, w * 0.57, 0);
+    pathGrad.addColorStop(0, 'rgba(240,246,252,0)');
+    pathGrad.addColorStop(0.5, 'rgba(95,105,118,0.34)');
+    pathGrad.addColorStop(1, 'rgba(240,246,252,0)');
+    c.globalCompositeOperation = 'destination-out';
+    c.fillStyle = pathGrad;
+    c.fillRect(w * 0.43, 0, w * 0.14, h);
+    c.globalCompositeOperation = 'source-over';
+  });
+  const frostGround = new THREE.Mesh(
+    new THREE.PlaneGeometry(58, 66),
+    new THREE.MeshStandardMaterial({
+      map: frostGroundTex, transparent: true, opacity: 0.92,
+      roughness: 0.88, metalness: 0.02, depthWrite: false
+    })
+  );
+  frostGround.rotation.x = -Math.PI / 2;
+  frostGround.position.set(0, 0.024, 2);
+  frostGround.receiveShadow = true;
+  winterSnowGroup.add(frostGround);
+
+  const snowBankMat = new THREE.MeshStandardMaterial({
+    color: 0xf4f8fd, roughness: 0.86, metalness: 0.02,
+    emissive: 0x1d2938, emissiveIntensity: 0.2
+  });
+
+  // 宫墙顶、台基栏板、配殿檐口与正殿滴水积雪条
+  const snowBars = [
+    [-27.5, 5.08, -2, 1.48, 0.16, 68.5],
+    [27.5, 5.08, -2, 1.48, 0.16, 68.5],
+    [0, 5.74, -34, 56.8, 0.18, 1.5],
+    [-9.2, HALL_Y + 0.9, -7.85, 10.0, 0.09, 0.26],
+    [9.2, HALL_Y + 0.9, -7.85, 10.0, 0.09, 0.26],
+    [0, HALL_Y + 7.36, -7.45, 28.6, 0.16, 0.48],
+    [-18.0, 6.26, 4.5, 0.42, 0.14, 19.6],
+    [18.0, 6.26, 4.5, 0.42, 0.14, 19.6],
+    [7.8, 2.66, 0.6, 3.2, 0.1, 1.2]
+  ];
+  for (const [bx, by, bz, bw, bh, bd] of snowBars) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), snowBankMat);
+    bar.position.set(bx, by, bz);
+    bar.receiveShadow = true;
+    winterSnowGroup.add(bar);
+  }
+
+  // 庭院树下、宝鼎周边、阶梯两侧与墙角柔和积雪丘
+  const moundGeo = new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  const snowMounds = [
+    [-7.25, 0.02, 3.5, 2.7, 0.24, 2.5],
+    [7.25, 0.02, 4.6, 2.9, 0.25, 2.6],
+    [-10.8, 0.02, 14.5, 3.1, 0.26, 2.8],
+    [11.0, 0.02, 14.5, 3.0, 0.25, 2.7],
+    [-5.8, 0.02, -4.4, 2.1, 0.22, 1.8],
+    [5.8, 0.02, -4.4, 2.1, 0.22, 1.8],
+    [-15.2, 0.02, -4.5, 3.8, 0.34, 3.2],
+    [15.2, 0.02, -4.5, 3.8, 0.34, 3.2],
+    [-18.5, 0.02, 15.8, 4.2, 0.36, 3.6],
+    [18.5, 0.02, 15.8, 4.2, 0.36, 3.6],
+    [-2.0, 0.02, 2.2, 1.35, 0.16, 1.5],
+    [2.0, 0.02, 2.2, 1.35, 0.16, 1.5]
+  ];
+  for (const [mx, my, mz, sx, sy, sz] of snowMounds) {
+    const m = new THREE.Mesh(moundGeo, snowBankMat);
+    m.position.set(mx, my, mz);
+    m.scale.set(sx, sy, sz);
+    m.receiveShadow = true;
+    winterSnowGroup.add(m);
+  }
+  // 四盏庭院石灯顶部盖雪
+  for (const [lx, lz] of [[-6.8, 6.2], [6.8, 6.2], [-6.8, 15.2], [6.8, 15.2]]) {
+    const capSnow = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.22, 4), snowBankMat);
+    capSnow.rotation.y = Math.PI / 4;
+    capSnow.position.set(lx, 2.02, lz);
+    winterSnowGroup.add(capSnow);
+  }
+  scene.add(winterSnowGroup);
+
   function syncVisualMood(m) {
     if (!m) return;
     skyUniforms.uTopColor.value.set(m.skyTop);
@@ -443,19 +574,22 @@
     skyUniforms.uSunDir.value.set(m.sunPos[0], m.sunPos[1], m.sunPos[2]).normalize();
     const isNight = m.id === 'night';
     const isDusk = m.id === 'dusk';
-    renderer.toneMappingExposure = isNight ? 0.47 : isDusk ? 0.84 : 0.74;
-    skyUniforms.uSunStrength.value = isNight ? 0.36 : (isDusk ? 1.35 : 1.2);
+    const isWinter = m.id === 'winter';
+    renderer.toneMappingExposure = isNight ? 0.47 : isDusk ? 0.84 : isWinter ? 0.82 : 0.74;
+    skyUniforms.uSunStrength.value = isNight ? 0.36 : isDusk ? 1.35 : isWinter ? 0.92 : 1.2;
     skyUniforms.uNightFactor.value = isNight ? 1.0 : 0.0;
-    skyFillLight.intensity = isNight ? 0.18 : (isDusk ? 0.28 : 0.44);
-    skyFillLight.color.setHex(isDusk ? 0x7c8cc4 : 0x90b9e8);
-    godRayMat.opacity = isNight ? 0.0 : (isDusk ? 0.1 : 0.055);
-    godRayMat.color.setHex(isDusk ? 0xffb36b : 0xffe4a6);
-    cloudMat.opacity = isNight ? 0.14 : (isDusk ? 0.46 : 0.52);
-    cloudMat.color.setHex(isDusk ? 0xffb580 : (isNight ? 0x3b4d6b : 0xfff8ea));
-    mountainMat.color.setHex(isNight ? 0x111a29 : (isDusk ? 0x52312c : 0x586b7e));
-    lanternGlowMat.opacity = isNight ? 0.94 : (isDusk ? 0.74 : 0.34);
-    dustMat.opacity = isNight ? 0.36 : isDusk ? 0.42 : 0.28;
-    dustMat.color.setHex(isNight ? 0xdfd397 : isDusk ? 0xebc68a : 0xdbd8c6);
+    skyFillLight.intensity = isNight ? 0.18 : isDusk ? 0.28 : isWinter ? 0.62 : 0.44;
+    skyFillLight.color.setHex(isDusk ? 0x7c8cc4 : isWinter ? 0xcce0f5 : 0x90b9e8);
+    godRayMat.opacity = isNight ? 0.0 : isDusk ? 0.1 : isWinter ? 0.04 : 0.055;
+    godRayMat.color.setHex(isDusk ? 0xffb36b : isWinter ? 0xe8f2ff : 0xffe4a6);
+    cloudMat.opacity = isNight ? 0.14 : isDusk ? 0.46 : isWinter ? 0.68 : 0.52;
+    cloudMat.color.setHex(isDusk ? 0xffb580 : isNight ? 0x3b4d6b : isWinter ? 0xf2f7fc : 0xfff8ea);
+    mountainMat.color.setHex(isNight ? 0x111a29 : isDusk ? 0x52312c : isWinter ? 0xa9bdd0 : 0x586b7e);
+    lanternGlowMat.opacity = isNight ? 0.94 : isDusk ? 0.74 : isWinter ? 0.78 : 0.34;
+    dustMat.opacity = isNight ? 0.36 : isDusk ? 0.42 : isWinter ? 0.22 : 0.28;
+    dustMat.color.setHex(isNight ? 0xdfd397 : isDusk ? 0xebc68a : isWinter ? 0xeef5ff : 0xdbd8c6);
+    snowPoints.visible = isWinter;
+    winterSnowGroup.visible = isWinter;
   }
   const initMood = (MOODS || []).find(x => x.id === (journal && journal.mood)) || (MOODS && MOODS[0]);
   syncVisualMood(initMood);
@@ -485,5 +619,25 @@
       if (pos[i * 3 + 1] > maxY) pos[i * 3 + 1] = minY;
     }
     dustGeo.attributes.position.needsUpdate = true;
+
+    if (snowPoints.visible) {
+      const sp = snowGeo.attributes.position.array;
+      for (let i = 0; i < snowCount; i++) {
+        const idx = i * 3;
+        const speedY = snowMeta[idx];
+        const phase = snowMeta[idx + 1];
+        const amp = snowMeta[idx + 2];
+        sp[idx] += (Math.sin(t * 0.9 + phase) * amp + 0.22) * dt;
+        sp[idx + 1] -= speedY * dt;
+        sp[idx + 2] += Math.cos(t * 0.7 + phase) * amp * 0.5 * dt;
+        if (sp[idx + 1] < 0.2) {
+          sp[idx + 1] = 22.5 + (i % 5) * 0.5;
+          sp[idx] = (Math.random() - 0.5) * 62;
+          sp[idx + 2] = -24 + Math.random() * 52;
+        }
+        if (sp[idx] > 32) sp[idx] = -31;
+      }
+      snowGeo.attributes.position.needsUpdate = true;
+    }
   });
 })();
