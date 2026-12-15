@@ -224,6 +224,21 @@
       } catch (err) {}
     });
 
+    es.addEventListener('capsule_buried', e => {
+      try {
+        const d = JSON.parse(e.data);
+        window.dispatchEvent(new CustomEvent('yhg:capsule_buried', { detail: d }));
+      } catch (err) {}
+    });
+
+    es.addEventListener('capsule_blessed', e => {
+      try {
+        const d = JSON.parse(e.data);
+        playSound('jade');
+        showToast('「' + (d.fromName || '有缘香客') + '」掘出了你的愿瓶，并回赠了一缕祝愿 ✨', 3600);
+      } catch (err) {}
+    });
+
     es.onerror = () => {
       try { es.close(); } catch (err) {}
       if (worldSse === es) worldSse = null;
@@ -298,4 +313,7 @@
       animateMonk(ent, t, dt);
     }
   });
+
+  api.getRemotePlayers = () => Array.from(remotePlayers.values());
+  api.getWorldIdentity = () => ({ ...me });
 })();

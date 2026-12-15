@@ -109,6 +109,83 @@ function broadcastHall(hall, excludeUid, eventName, payload) {
   }
 }
 
+/* ================= A2. 时辰秘境 · 香客时间胶囊存储 ================= */
+const CAPSULE_SEALS = new Set(['day', 'dusk', 'night', 'snow']);
+const capsuleStore = [
+  {
+    id: 'seed_day_1',
+    author: '京华听松',
+    city: '北京',
+    seal: 'day',
+    wish: '愿今年所谋之事如秋阳朗照，步步生金，贵人自来。',
+    blessings: 12,
+    createdAt: Date.now() - 86400000 * 3
+  },
+  {
+    id: 'seed_day_2',
+    author: '青禾居士',
+    city: '杭州',
+    seal: 'day',
+    wish: '在雍和宫殿前晒了十分钟太阳，愿掘出这只愿瓶的你万事顺遂。',
+    blessings: 9,
+    createdAt: Date.now() - 86400000 * 2
+  },
+  {
+    id: 'seed_dusk_1',
+    author: '晚照归舟',
+    city: '南京',
+    seal: 'dusk',
+    wish: '斜阳染红墙时许下的愿：慢一点也没关系，终会抵达想去的地方。',
+    blessings: 15,
+    createdAt: Date.now() - 86400000 * 2
+  },
+  {
+    id: 'seed_dusk_2',
+    author: '疏影横斜',
+    city: '成都',
+    seal: 'dusk',
+    wish: '愿工作少些内耗，多些欢喜，傍晚总有好风相迎。',
+    blessings: 7,
+    createdAt: Date.now() - 86400000
+  },
+  {
+    id: 'seed_night_1',
+    author: '夜泊听钟',
+    city: '苏州',
+    seal: 'night',
+    wish: '深夜来雍和宫点一盏心灯，愿所有熬过的夜都化作明晨的底气。',
+    blessings: 18,
+    createdAt: Date.now() - 86400000 * 4
+  },
+  {
+    id: 'seed_night_2',
+    author: '望舒',
+    city: '上海',
+    seal: 'night',
+    wish: '若你在夜色里掘出这瓶星光，愿你今夜好眠，明朝无忧。',
+    blessings: 11,
+    createdAt: Date.now() - 43200000
+  },
+  {
+    id: 'seed_snow_1',
+    author: '踏雪寻梅',
+    city: '哈尔滨',
+    seal: 'snow',
+    wish: '红墙落雪最宜藏愿：愿旧岁风霜尽散，来年花开满途。',
+    blessings: 21,
+    createdAt: Date.now() - 86400000 * 5
+  },
+  {
+    id: 'seed_snow_2',
+    author: '知秋',
+    city: '北京',
+    seal: 'snow',
+    wish: '把一张上上签封在雪里，谁在雪天挖到，便把这份好运分你一半。',
+    blessings: 14,
+    createdAt: Date.now() - 36000000
+  }
+];
+
 /* ================= B. 雍和宫求姻缘 · 在线实时配对服务 (SSE + JSON) ================= */
 const sseClients = new Map();
 const waitingQueue = [];
@@ -302,6 +379,90 @@ const server = http.createServer(async (req, res) => {
         writeSse(worldSse.get(toUid), 'player_greet', { fromUid, fromName });
       }
       jsonOut(res, 200, { ok: true });
+    } catch (e) {
+      jsonOut(res, 400, { error: 'invalid payload' });
+    }
+    return;
+  }
+
+  /* ---- 时辰秘境 · 香客时间胶囊接口 ---- */
+  if (pathname === '/api/capsule/list' && req.method === 'GET') {
+    const seal = cleanText(urlObj.searchParams.get('seal'), 12);
+    const list = seal && CAPSULE_SEALS.has(seal)
+      ? capsuleStore.filter(c => c.seal === seal)
+      : capsuleStore;
+    jsonOut(res, 200, {
+      capsules: list.slice(-60).map(c => ({
+        id: c.id,
+        author: c.author,
+        city: c.city,
+        seal: c.seal,
+        wish: c.wish,
+        blessings: c.blessings,
+        createdAt: c.createdAt,
+        x: c.x,
+        z: c.z
+      }))
+    });
+    return;
+  }
+
+  if (pathname === '/api/capsule/bury' && req.method === 'POST') {
+    if (!checkRateLimit(req, 20)) { jsonOut(res, 429, { error: 'too many requests' }); return; }
+    try {
+      const body = await readJsonBody(req);
+      const wish = cleanText(body.wish, 80);
+      if (!wish) { jsonOut(res, 400, { error: 'empty wish' }); return; }
+      const seal = CAPSULE_SEALS.has(body.seal) ? body.seal : 'day';
+      const uid = cleanText(body.uid, 64);
+      const item = {
+        id: 'cap_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+        uid,
+        author: cleanText(body.author, 16) || '有缘香客',
+        city: cleanText(body.city, 12) || '京城',
+        seal,
+        wish,
+        x: typeof body.x === 'number' && Number.isFinite(body.x) ? Number(Math.max(-22, Math.min(22, body.x)).toFixed(2)) : 0,
+        z: typeof body.z === 'number' && Number.isFinite(body.z) ? Number(Math.max(-18, Math.min(22, body.z)).toFixed(2)) : 8,
+        blessings: 0,
+        createdAt: Date.now()
+      };
+      capsuleStore.push(item);
+      if (capsuleStore.length > 220) capsuleStore.splice(8, capsuleStore.length - 220);
+      const p = uid && worldPlayers.get(uid);
+      if (p) {
+        broadcastHall(p.hall, uid, 'capsule_buried', {
+          id: item.id,
+          author: item.author,
+          seal: item.seal,
+          x: item.x,
+          z: item.z
+        });
+      }
+      jsonOut(res, 200, { ok: true, capsule: { id: item.id, author: item.author, city: item.city, seal: item.seal, wish: item.wish, blessings: 0, createdAt: item.createdAt } });
+    } catch (e) {
+      jsonOut(res, 400, { error: 'invalid payload' });
+    }
+    return;
+  }
+
+  if (pathname === '/api/capsule/bless' && req.method === 'POST') {
+    if (!checkRateLimit(req, 40)) { jsonOut(res, 429, { error: 'too many requests' }); return; }
+    try {
+      const body = await readJsonBody(req);
+      const id = cleanText(body.id, 64);
+      const fromName = cleanText(body.fromName, 16) || '有缘香客';
+      const item = capsuleStore.find(c => c.id === id);
+      if (!item) { jsonOut(res, 200, { ok: true, blessings: 1 }); return; }
+      item.blessings = (item.blessings || 0) + 1;
+      if (item.uid && worldSse.has(item.uid)) {
+        writeSse(worldSse.get(item.uid), 'capsule_blessed', {
+          id: item.id,
+          fromName,
+          blessings: item.blessings
+        });
+      }
+      jsonOut(res, 200, { ok: true, blessings: item.blessings });
     } catch (e) {
       jsonOut(res, 400, { error: 'invalid payload' });
     }
