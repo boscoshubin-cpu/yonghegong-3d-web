@@ -1109,12 +1109,23 @@
     btn.onclick = () => selectHall(btn.dataset.hall, true);
   });
 
+  let templeMode = 'yonghegong';
+
   api.onTick.push(() => {
     const hasCustomGlb = mainBuddhaSlot && mainBuddhaSlot.glbMount && mainBuddhaSlot.glbMount.children.length > 0;
     if (hallGroups[activeHallId]) {
-      hallGroups[activeHallId].visible = !hasCustomGlb;
+      hallGroups[activeHallId].visible = templeMode === 'yonghegong' && !hasCustomGlb;
     }
   });
+
+  api.setPlaqueText = setPlaqueText;
+  api.selectYongheHall = selectHall;
+  api.setTempleMode = mode => {
+    templeMode = mode === 'jiuhua' ? 'jiuhua' : 'yonghegong';
+    if (templeMode !== 'yonghegong') {
+      Object.keys(hallGroups).forEach(k => { hallGroups[k].visible = false; });
+    }
+  };
 
   selectHall('yonghegong', false);
 })();

@@ -54,7 +54,7 @@
         <svg class="svg-ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.4-3.2 2.6-5 5.5-5s5.1 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M15.5 14.5c2.2.3 3.9 1.7 4.4 4.5"/></svg>
         <span id="crowd-txt">2人共修</span>
       </button>
-      <button class="pill pill-btn pill-temple" id="btn-temple" type="button" title="当前景点：北京雍和宫（灵隐寺筹建中）">
+      <button class="pill pill-btn pill-temple" id="btn-temple" type="button" title="切换名刹：北京雍和宫 / 安徽九华山">
         <svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 3l8 5H4l8-5z"/><path d="M6 8v10M10 8v10M14 8v10M18 8v10M4 18h16"/></svg>
         <span>求事业 · 雍和宫</span>
       </button>
@@ -295,12 +295,19 @@
         <button class="close-btn" id="close-temple" type="button" aria-label="关闭">✕</button>
       </div>
       <div class="temple-list">
-        <div class="temple-item active">
+        <div class="temple-item active clickable" data-temple="yonghegong" role="button" tabindex="0">
           <div>
             <div class="t-name">北京 · 雍和宫</div>
             <div class="t-desc">红墙黄瓦 · 银杏古道 · 专求事业与顺遂</div>
           </div>
           <span class="t-badge">当前所在</span>
+        </div>
+        <div class="temple-item clickable" data-temple="jiuhua" role="button" tabindex="0">
+          <div>
+            <div class="t-name">安徽 · 九华山</div>
+            <div class="t-desc">黄墙黛瓦 · 九峰云海 · 地藏道场祈平安</div>
+          </div>
+          <span class="t-badge">点击前往</span>
         </div>
         <div class="temple-item soon">
           <div>
@@ -605,6 +612,7 @@
   <script src="./fate.js"></script>
   <script src="./world.js"></script>
   <script src="./capsule.js"></script>
+  <script src="./jiuhua.js"></script>
   <script src="./ui.js"></script>
 </body>
 </html>
