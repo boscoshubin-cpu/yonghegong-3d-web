@@ -87,6 +87,7 @@
 
   // 绯红与金黄交织的树冠
   const leafColors = [0xd47d2a, 0xc9422c, 0xe8b43a, 0xb83324];
+  api.fateCrowns = [];
   const crownSpecs = [
     [0, 5.4, 0, 1.95], [-1.35, 4.7, 0.65, 1.35], [1.4, 4.75, -0.5, 1.4],
     [-0.95, 4.85, -1.05, 1.3], [1.0, 4.65, 1.0, 1.28], [0, 6.25, 0, 1.35]
@@ -101,6 +102,7 @@
     puff.position.set(cx, cy, cz);
     puff.castShadow = true;
     puff.userData.propAction = 'fate';
+    api.fateCrowns.push(puff);
     fateTreeGroup.add(puff);
     clickableProps.push(puff);
   }

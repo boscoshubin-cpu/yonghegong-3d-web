@@ -2254,3 +2254,103 @@ body:has(.overlay:not(.hidden)) .capsule-radar {
     bottom: calc(max(12px, env(safe-area-inset-bottom)) + 124px);
   }
 }
+
+/* 双寺共用导览。九华山用松青，雍和宫用深栗。 */
+body { --ink: 44,26,20; --select:#803e30; --paper:#fff2d8; --silk:#e8c58c; }
+body.jiuhua { --ink: 20,41,41; --select:#345e57; --silk:#e7cd9b; }
+.hud-left, .hud-right, .hall-switcher, .hud-center .hint-bar {display:none}
+.hud-top {display:block}
+.mobile-nav {display:flex;align-items:center;gap:7px;pointer-events:none}
+.mobile-nav .pill {
+ pointer-events:auto; cursor:pointer; height:44px; padding:0 15px; border-color:#eed3a461;
+ background:rgba(var(--ink),.89); color:var(--paper);font:600 14px var(--serif);letter-spacing:.07em;
+ box-shadow:0 4px 14px #100c0526, inset 0 1px #fff4cc1a;
+}
+#btn-temple {margin-right:auto;padding-left:10px}
+#btn-temple svg {width:23px;height:23px;padding:3px;border-radius:6px;background:#a74732;color:#ffebc6;border:1px solid #edc28688}
+.mobile-nav button::after {content:'';width:5px;height:5px;margin:-3px 1px 0 3px;border:solid var(--silk);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.mobile-nav [aria-expanded=true]::after {transform:rotate(225deg);margin-top:3px}
+.mobile-nav [aria-expanded=true] {border-color:var(--silk); background:var(--select)}
+body[data-mobile-menu=halls] #hall-panel, body[data-mobile-menu=tools] #tool-panel {
+ position:fixed;top:calc(max(16px,env(safe-area-inset-top)) + 52px);right:clamp(10px,1.4vw,18px);left:auto;
+ width:min(344px,100vw - 20px);max-height:calc(100dvh - 98px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ display:grid;grid-template-columns:minmax(0,1fr);padding:13px;gap:8px;overflow:auto;overscroll-behavior:contain;
+ background:rgba(var(--ink),.97);border:1px solid #efce9461;box-shadow:0 16px 35px #100a0740;border-radius:20px;
+}
+.route-heading {display:flex;justify-content:space-between;align-items:center;padding:4px 10px;color:var(--silk);font:600 17px var(--serif);letter-spacing:.13em}
+.route-heading small {font:12px var(--sans);letter-spacing:.18em}
+.hall-tabs {display:grid; grid-template-columns:minmax(0,1fr);gap:1px;overflow:visible}
+.hall-tabs .hall-tab {
+ display:flex;align-items:center;gap:8px;height:46px;padding:0 12px;background:none;color:var(--paper);
+ font:15px var(--serif);letter-spacing:.08em;border:1px solid transparent;border-bottom-color:#efd9b218;border-radius:10px;
+ box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.hall-tabs .hall-tab:is(.active,:hover) {background:var(--select);border-color:#f6d49755;color:#ffefd0}
+.hall-tab small {order:2;margin-left:auto;color:#e7d6bb;font:12px var(--sans);letter-spacing:.06em}
+.hall-tabs .hall-tab.blessed::after {content:'印';border:1px solid currentColor;padding:1px 2px;border-radius:3px}
+.deity-card {box-shadow:none;background:#0002;min-width:0;padding:12px;border:0;border-radius:12px}
+.deity-card::before,.deity-head,.deity-wish {display:none}
+.deity-card .deity-desc,.deity-card.collapsed .deity-desc {display:block;font:13px/1.7 var(--sans);color:#e4ddcd;margin:0}
+body[data-mobile-menu=tools] #tool-panel {grid-template-columns:repeat(2,minmax(0,1fr))}
+#tool-panel .pill {background:#fff3d70d;color:var(--paper);height:44px;border-radius:12px;justify-content:center;font-size:13px;white-space:nowrap;cursor:pointer;border:1px solid #f8d29321}
+#tool-panel .pill:is(:hover,:focus-visible) {background:var(--select)}
+#tool-panel svg {color:var(--silk);width:16px;height:16px}
+#tool-panel #room-pill {grid-column:1/-1;background:none;cursor:default;border:0;height:26px}
+#room-pill :is(.brand-seal,.divider,.brand-name) {display:none}
+#view-statue:disabled {display:none}
+#btn-models {order:1;grid-column:1/-1}
+#tool-panel #btn-models {background:none;border:0;color:#d9c9b2;font-size:12px}
+#tool-panel:not(:has(#view-statue:disabled)) #btn-models {grid-column:auto}
+#tool-panel #room-pill {order:2}
+.hud-dock,.capsule-radar,.capsule-radar.is-hot,.toast,.temple-card {background:rgba(var(--ink),.93);border-color:#f4d39555}
+.temple-card .t-name {font:600 17px var(--serif);letter-spacing:.08em}
+.temple-item.active {background:var(--select);border-color:#e2c28785}
+.temple-item.soon {display:none}
+.temple-item .t-badge {color:var(--silk);background:none;border:0;padding:0}
+.temple-item .t-desc {font-size:12px;color:#e4d7c4}
+.temple-list .temple-item {min-height:80px}
+.toast {bottom:auto;top:calc(max(16px,env(safe-area-inset-top)) + 58px);width:max-content;max-width:min(90vw,460px);white-space:normal;border-radius:16px;text-align:center}
+body[data-mobile-menu]:not([data-mobile-menu=""]) :is(.capsule-radar,.toast,.sit-hud,.move-pad),body:has(.sit-hud:not(.hidden)) :is(.capsule-radar,.move-pad) {visibility:hidden}
+.move-ring {opacity:.46;transition:opacity .4s}
+.move-ring.active {opacity:1}
+.cap-radar-title {font-size:12px}
+.capsule-radar .mini-btn {min-height:34px}
+.capsule-radar .primary {background:#f2d59f;color:#342514;border-color:#f8deb1}
+@media(max-width:700px) and (orientation:portrait){
+ .mobile-nav .pill {padding:0 11px;font-size:13px;gap:5px}
+ #btn-temple {font-size:14px}
+ .dock-btn {height:54px}
+ .dock-txt,#action-menu {font-size:13px}
+ .dock-svg {width:21px;height:21px}
+ .capsule-radar {bottom:calc(max(12px,env(safe-area-inset-bottom)) + 71px);padding:4px 6px 4px 12px}
+ .move-pad {bottom:calc(max(12px,env(safe-area-inset-bottom)) + 122px)}
+ body[data-mobile-menu=actions] .hud-dock {background:rgba(var(--ink),.98);grid-template-columns:repeat(3,1fr)}
+ body[data-mobile-menu=actions] .dock-fate {grid-column:span 2}
+ .hud-dock .dock-btn,.hud-dock #action-menu {min-width:0}
+ body:is([data-mobile-menu=halls],[data-mobile-menu=tools]) .hud-dock {visibility:hidden}
+}
+@media(max-width:350px){
+ .mobile-nav {gap:4px}
+ .mobile-nav .pill {padding:0 8px;letter-spacing:0}
+ .capsule-radar {gap:4px}
+}
+.sit-hud {background:rgba(var(--ink),.94);color:var(--paper)}
+@media (max-width:700px) and (orientation:portrait) {
+ .sit-hud {bottom:calc(max(12px,env(safe-area-inset-bottom)) + 73px);padding:9px 12px}
+ .sit-hud .sit-bar,.sit-hud .sit-next,.sit-hud .sit-combo {display:none}
+ .sit-hud .sit-timer {position:absolute;top:16px;left:12px;margin:0;color:var(--paper);font-size:12px}
+ .sit-hud .sit-tier {visibility:hidden}
+ .sit-hud .sit-quick-row button {flex:auto;min-height:38px}
+ .sit-hud .breath-box {justify-content:center;font-size:13px}
+}
+@media (min-width:921px) {
+ .capsule-radar {left:auto;right:18px;transform:none;border-radius:18px;max-width:34vw}
+ .cap-radar-sub {display:none}
+ .hud-dock {bottom:12px}
+}
+@media (max-height:700px) and (orientation:landscape) {
+ .capsule-radar {left:auto;right:10px;transform:none}
+ .cap-radar-sub {display:none}
+}
+
+body.jiuhua [data-act="wheel"] { display: none !important; }

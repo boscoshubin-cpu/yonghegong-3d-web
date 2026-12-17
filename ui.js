@@ -42,15 +42,6 @@
     });
   }
 
-  // 4. 手机端切换五殿时自动将当前殿名滑入视野中央
-  document.querySelectorAll('.hall-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      if (tab.scrollIntoView) {
-        tab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-      }
-    });
-  });
-
   // 5. 人物自由行走控制（WASD / 方向键 + Shift 轻跑 + 左下角暗金摇杆与方向键）
   const api = window.YHG3D;
   const moveRing = document.getElementById('move-ring');
@@ -210,8 +201,29 @@
     [document.getElementById('tool-menu'), document.getElementById('tool-panel'), 'tools'],
     [document.getElementById('action-menu'), document.querySelector('.hud-dock'), 'actions']
   ];
-  const extraTools = ['btn-crowd', 'btn-temple'].map(id => document.getElementById(id));
-  const home = document.querySelector('.hud-left');
+  const nav = document.querySelector('.mobile-nav');
+  const temple = document.getElementById('btn-temple');
+  nav.prepend(temple);
+  temple.setAttribute('aria-haspopup', 'dialog');
+  document.getElementById('tool-panel').append(document.getElementById('btn-crowd'), document.getElementById('room-pill'));
+  // 站点切换会替换原有标签，两处名称始终取自当前选中的殿。
+  function refreshRoute() {
+    document.querySelectorAll('.hall-tab').forEach(tab => {
+      if (!tab.querySelector('small')) {
+        const [name, detail] = tab.textContent.replace(/^[①-⑤]\s*/, '').split('·');
+        const hint = document.createElement('small');
+        hint.textContent = detail || '';
+        tab.replaceChildren(name, hint);
+      }
+      const active = tab.classList.contains('active');
+      tab.setAttribute('aria-pressed', String(active));
+      if (active) menus[0][0].textContent = tab.firstChild.textContent;
+    });
+  }
+  new MutationObserver(refreshRoute).observe(document.querySelector('.hall-tabs'), {
+    childList:true, subtree:true, attributes:true, attributeFilter:['class']
+  });
+  refreshRoute();
   function setMenu(name) {
     document.body.dataset.mobileMenu = name;
     for (const [button, , key] of menus) {
@@ -223,10 +235,7 @@
     button.addEventListener('click', () => setMenu(document.body.dataset.mobileMenu === key ? '' : key));
     panel.addEventListener('click', event => {
       const item = event.target.closest('button');
-      if (!portrait.matches || !item || item === button) return;
-      if (item.matches('.hall-tab')) {
-        menus[0][0].textContent = item.textContent.split('·')[0].replace(/^\S+\s+/, '') + ' ▾';
-      }
+      if (!item || item === button) return;
       if (item.id !== 'deity-toggle') setMenu('');
     });
   }
@@ -240,15 +249,9 @@
       active[0].focus();
     }
   });
-  function adapt() {
-    setMenu('');
-    const parent = portrait.matches ? menus[1][1] : home;
-    for (const tool of extraTools) parent.append(tool);
-    const selected = document.querySelector('.hall-tab.active');
-    if (selected) menus[0][0].textContent = selected.textContent.split('·')[0].replace(/^\S+\s+/, '') + ' ▾';
-  }
-  portrait.addEventListener('change', adapt);
-  adapt();
+  portrait.addEventListener('change', () => setMenu(''));
+  setMenu('');
+  temple.addEventListener('click', () => setMenu(''));
   // 同步「五殿造像 · 观像模式」底部藏品铭牌标题
   const figSelect = document.getElementById('figure-select');
   const plaqueTitle = document.getElementById('statue-plaque-title');
@@ -256,7 +259,7 @@
   function syncStatuePlaque() {
     if (!plaqueTitle) return;
     const activeTab = document.querySelector('.hall-tab.active');
-    const hallLabel = activeTab ? activeTab.textContent.split('·')[0].replace(/^\S+\s+/, '').trim() : '雍和宫';
+    const hallLabel = activeTab ? activeTab.firstChild.textContent.trim() : '雍和宫';
     const figLabel = figSelect && figSelect.options[figSelect.selectedIndex]
       ? figSelect.options[figSelect.selectedIndex].text
       : '主尊造像';

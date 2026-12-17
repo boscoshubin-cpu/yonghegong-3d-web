@@ -758,7 +758,7 @@
       radarEl.classList.toggle('is-hot', close);
       if (radarTitleEl) {
         if (close) {
-          radarTitleEl.textContent = '✨ 就在脚下 · ' + s.name;
+          radarTitleEl.textContent = '近处 · ' + s.name;
         } else if (d < 7.5) {
           radarTitleEl.textContent = '灵光渐近 · ' + s.name + ' (' + Math.round(d) + '步)';
         } else {

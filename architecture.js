@@ -295,11 +295,11 @@
     for (let tier = 0; tier < 3; tier++) {
       const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.34 - tier * 0.03, 0.24, 16), goldMat);
       canopy.position.set(fx, HALL_Y + 6.18 - tier * 0.55, -17.5);
-      scene.add(canopy);
+      api.beijing.add(canopy);
     }
     const silkBody = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 3.6, 16), curtainMat);
     silkBody.position.set(fx, HALL_Y + 4.35, -17.5);
-    scene.add(silkBody);
+    api.beijing.add(silkBody);
     dhvajaStreamers.push({ mesh: silkBody, phase: fx });
   }
 
@@ -375,7 +375,7 @@
     new THREE.MeshStandardMaterial({ map: altarBrocadeTex, roughness: 0.52, metalness: 0.22 })
   );
   altarCloth.position.set(0, HALL_Y + 0.68, -19.48);
-  scene.add(altarCloth);
+  api.beijing.add(altarCloth);
 
   // 中央鎏金须弥曼扎盘
   const mandalaGroup = new THREE.Group();
@@ -388,54 +388,54 @@
   const mandalaTop = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 12), goldMat);
   mandalaTop.position.y = 0.46;
   mandalaGroup.add(mandalaTop);
-  scene.add(mandalaGroup);
+  api.beijing.add(mandalaGroup);
 
   const butterFlames = [];
   for (let i = -3; i <= 3; i++) {
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.08, 0.14, 14), goldMat);
     bowl.position.set(i * 0.58, HALL_Y + 1.42, -19.72);
-    scene.add(bowl);
+    api.beijing.add(bowl);
     const water = new THREE.Mesh(
       new THREE.CircleGeometry(0.12, 12),
       new THREE.MeshStandardMaterial({ color: 0xaad8e6, roughness: 0.15, metalness: 0.3 })
     );
     water.rotation.x = -Math.PI / 2;
     water.position.set(i * 0.58, HALL_Y + 1.48, -19.72);
-    scene.add(water);
+    api.beijing.add(water);
   }
   for (const fx of [-2.8, -1.9, 1.9, 2.8]) {
     const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.15, 0.42, 12), goldMat);
     lampStem.position.set(fx, HALL_Y + 1.56, -19.75);
-    scene.add(lampStem);
+    api.beijing.add(lampStem);
     const lampCup = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.07, 0.16, 14), goldMat);
     lampCup.position.set(fx, HALL_Y + 1.82, -19.75);
-    scene.add(lampCup);
+    api.beijing.add(lampCup);
     const flame = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.18, 8), butterFlameMat);
     flame.position.set(fx, HALL_Y + 1.98, -19.75);
-    scene.add(flame);
+    api.beijing.add(flame);
     butterFlames.push({ mesh: flame, phase: fx * 1.7 });
   }
   const butterLight = new THREE.PointLight(0xffb84d, 1.1, 9);
   butterLight.position.set(0, HALL_Y + 2.1, -19.6);
-  scene.add(butterLight);
+  api.beijing.add(butterLight);
 
   for (const vx of [-4.2, 4.2]) {
     const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.68, 14), turquoiseMat);
     vase.position.set(vx, HALL_Y + 1.69, -19.82);
-    scene.add(vase);
+    api.beijing.add(vase);
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.26, 12), goldMat);
     neck.position.set(vx, HALL_Y + 2.12, -19.82);
-    scene.add(neck);
+    api.beijing.add(neck);
     // 瓶插鎏金八宝莲花枝
     for (const ox of [-0.09, 0, 0.09]) {
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.38, 6), goldMat);
       stem.position.set(vx + ox, HALL_Y + 2.38, -19.82);
       stem.rotation.z = -ox * 2.2;
-      scene.add(stem);
+      api.beijing.add(stem);
       const lotusBud = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), goldMat);
       lotusBud.scale.set(0.85, 1.25, 0.85);
       lotusBud.position.set(vx + ox * 1.5, HALL_Y + 2.58, -19.82);
-      scene.add(lotusBud);
+      api.beijing.add(lotusBud);
     }
   }
 
@@ -487,7 +487,7 @@
     g.add(orb);
 
     g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
-    scene.add(g);
+    api.beijing.add(g);
   }
   buildBronzeLion(-5.4, -4.9, -1);
   buildBronzeLion(5.4, -4.9, 1);
@@ -526,7 +526,7 @@
     g.add(spire);
 
     g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
-    scene.add(g);
+    api.beijing.add(g);
   }
   buildMountMeru(5.2, -1.6);
 
@@ -547,7 +547,7 @@
     jewel.position.y = 3.55;
     g.add(jewel);
     g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
-    scene.add(g);
+    api.beijing.add(g);
   }
   buildDharaniPillar(-5.2, -1.6);
 
@@ -575,7 +575,7 @@
     maniFlags.push({ mesh: flag, phase: x * 0.4 });
 
     g.traverse(m => { if (m.isMesh) m.castShadow = true; });
-    scene.add(g);
+    api.beijing.add(g);
   }
   buildManiPole(-9.8, -2.6);
   buildManiPole(9.8, -2.6);
@@ -630,7 +630,7 @@
     g.add(topBall);
 
     g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
-    scene.add(g);
+    api.beijing.add(g);
   }
   buildStelePavilion(0, 22.2);
 
@@ -691,7 +691,7 @@
 
     buildImperialRoof(g, 16.4, 6.6, 0.72 + 5.35, false);
     g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
-    scene.add(g);
+    api.beijing.add(g);
   }
   buildSouthGate();
 
@@ -771,7 +771,7 @@
     g.add(sign);
     buildImperialRoof(g, 6.4, 6.4, 0.85 + 4.5, true);
     g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
-    scene.add(g);
+    api.beijing.add(g);
   }
   buildTower(-20.5, 22.8, '鼓  楼');
   buildTower(20.5, 22.8, '钟  楼');
@@ -810,7 +810,7 @@
       g.add(pt);
       lanternLights.push(pt);
     }
-    scene.add(g);
+    api.beijing.add(g);
   }
 
   /* ================= 6. 乾隆宝鼎青铜三足与浮雕金箍 ================= */
@@ -819,12 +819,12 @@
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.72, 10), bronzeMat);
     leg.position.set(Math.cos(a) * 0.85, 1.02, 2.2 + Math.sin(a) * 0.85);
     leg.castShadow = true;
-    scene.add(leg);
+    api.beijing.add(leg);
   }
   const dingBand = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.055, 8, 28), antiqueGoldMat);
   dingBand.rotation.x = Math.PI / 2;
   dingBand.position.set(0, 1.72, 2.2);
-  scene.add(dingBand);
+  api.beijing.add(dingBand);
 
   /* ================= 7. 微动态：嘛呢经幡随风轻摆 & 酥油灯火摇曳 ================= */
   onTick.push(t => {

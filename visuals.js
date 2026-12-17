@@ -272,7 +272,7 @@
   }
   leafInst.instanceMatrix.needsUpdate = true;
   if (leafInst.instanceColor) leafInst.instanceColor.needsUpdate = true;
-  scene.add(leafInst);
+  api.beijing.add(leafInst);
 
   // 5. 物理大气 GLSL 天空穹顶（低角度金秋太阳光晕、地平线暖金瑞霭、夜空繁星）
   const skyUniforms = {
@@ -373,7 +373,7 @@
     const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, rh, 18, 1, true), godRayMat);
     m.position.set(rx, ry, rz);
     m.rotation.set(rotX, 0.2, rotZ);
-    scene.add(m);
+    api.beijing.add(m);
     godRays.push({ mesh: m, baseY: ry, phase: rx * 0.4 + rz * 0.2 });
   }
 
@@ -433,7 +433,7 @@
     peak.rotation.y = i * 0.6;
     mountainRing.add(peak);
   }
-  scene.add(mountainRing);
+  api.beijing.add(mountainRing);
 
   // 9. 建筑墙根与石雕柔和接触阴影 (Contact AO)
   const aoStripTex = makeTex(64, 64, (c, w, h) => {
@@ -462,7 +462,7 @@
     const m = new THREE.Mesh(new THREE.PlaneGeometry(aw, ad), aoMat);
     m.rotation.x = -Math.PI / 2;
     m.position.set(ax, ay, az);
-    scene.add(m);
+    api.beijing.add(m);
   }
 
   // 10. 宫灯、石灯与大殿酥油灯柔和光晕 (Additive Glow Sprites)
@@ -496,7 +496,7 @@
     const sp = new THREE.Sprite(lanternGlowMat);
     sp.position.set(gx, gy, gz);
     sp.scale.set(gs, gs, 1);
-    scene.add(sp);
+    api.beijing.add(sp);
     glowSprites.push({ sp, baseScale: gs, phase: gx * 0.7 + gz * 0.3 });
   }
 
@@ -558,7 +558,7 @@
     skyUniforms.uSunDir.value.set(m.sunPos[0], m.sunPos[1], m.sunPos[2]).normalize();
     const isNight = m.id === 'night';
     const isDusk = m.id === 'dusk';
-    renderer.toneMappingExposure = m.id === 'day' ? 0.74 : 1.05;
+    renderer.toneMappingExposure = m.id === 'day' ? 0.57 : 1.05;
     skyUniforms.uSunStrength.value = isNight ? 0.36 : (isDusk ? 1.35 : 1.2);
     skyUniforms.uNightFactor.value = isNight ? 1.0 : 0.0;
     skyFillLight.intensity = isNight ? 0.18 : (isDusk ? 0.28 : 0.44);

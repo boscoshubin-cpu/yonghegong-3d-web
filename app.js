@@ -32,6 +32,7 @@
   ];
   const ALL_HALL_IDS = ['yonghemen', 'yonghegong', 'yongyou', 'falun', 'wanfu'];
   const HALL_NAMES = {
+    huacheng: '化城寺', roushen: '肉身宝殿', baisui: '百岁宫', tiantai: '天台禅寺', zhiyuan: '祗园禅寺',
     yonghemen: '雍和门殿', yonghegong: '雍和宫殿', yongyou: '永佑殿', falun: '法轮殿', wanfu: '万福阁'
   };
   const DAILY_CAPS = { wood: 40, beads: 40, hands: 20, bow: 40, incense: 36, wheel: 36, sit: 60 };
@@ -70,7 +71,7 @@
   };
   // 电影级京城古刹三时天色（通透晴秋金光 / 残阳红墙 / 玄夜宫灯）
   const MOODS = [
-    { id: 'day', label: '宫廷金秋', skyTop: '#285485', skyMid: '#86accb', skyBot: '#f2d6a6', fog: 0xd8c8ac, fogDensity: 0.0031, sunColor: 0xffe0a8, sunInt: 1.85, sunPos: [-32, 21, 22], ambSky: 0xc2daf2, ambGnd: 0x5c4330, ambInt: 0.76, hallInt: 3.3, lanternInt: 0.5 },
+    { id: 'day', label: '暖阳晴昼', skyTop: '#285485', skyMid: '#86accb', skyBot: '#f2d6a6', fog: 0xd8c8ac, fogDensity: 0.0031, sunColor: 0xffe0a8, sunInt: 1.85, sunPos: [-32, 21, 22], ambSky: 0xc2daf2, ambGnd: 0x5c4330, ambInt: 0.76, hallInt: 3.3, lanternInt: 0.5 },
     { id: 'dusk', label: '斜阳红墙', skyTop: '#1d1c38', skyMid: '#944332', skyBot: '#f09c54', fog: 0x8f503a, fogDensity: 0.0056, sunColor: 0xff8f42, sunInt: 2.2, sunPos: [-36, 13, 22], ambSky: 0x9c6658, ambGnd: 0x331d16, ambInt: 0.56, hallInt: 4.1, lanternInt: 2.0 },
     { id: 'night', label: '夜宫灯影', skyTop: '#050a14', skyMid: '#101c30', skyBot: '#1e283b', fog: 0x0d1422, fogDensity: 0.0082, sunColor: 0x8bb4e8, sunInt: 0.68, sunPos: [-22, 34, -24], ambSky: 0x344a6e, ambGnd: 0x18120e, ambInt: 0.45, hallInt: 5.0, lanternInt: 3.1 }
   ];
@@ -198,7 +199,7 @@
 
   function recordHallWorship(hallId) {
     const hid = hallId || currentHallId;
-    if (!hid || !ALL_HALL_IDS.includes(hid)) return;
+    if (!hid || !Object.prototype.hasOwnProperty.call(HALL_NAMES, hid) || player.z > -8.2 || Math.abs(player.x) > 13.5 || player.target) return;
     const d = ensureDailyState();
     if (!d.hallsVisited.includes(hid)) {
       d.hallsVisited.push(hid);
@@ -211,7 +212,7 @@
         playSound('bell');
         showToast('五殿巡礼圆满！点亮「' + hName + '」并获圆满福德 +55', 4200);
       } else {
-        showToast('点亮「' + hName + '」今日巡拜印记（+15 福德 · ' + d.hallsVisited.length + '/5）', 3200);
+        showToast('点亮「' + hName + '」今日巡拜印记（+15 福德 · ' + Math.min(5,d.hallsVisited.length) + '/5）', 3200);
       }
       saveJournal();
     }
@@ -1101,8 +1102,11 @@
   if ('outputEncoding' in renderer && THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
 
   const scene = new THREE.Scene();
+  const beijing = new THREE.Group();
+  beijing.name = 'YongheArchitecture';
+  scene.add(beijing);
   const portraitScreen = matchMedia("(max-width: 700px) and (orientation: portrait)");
-  const camera = new THREE.PerspectiveCamera(portraitScreen.matches ? 54 : 42, window.innerWidth / window.innerHeight, 0.2, 260);
+  const camera = new THREE.PerspectiveCamera(portraitScreen.matches ? 54 : 51, window.innerWidth / window.innerHeight, 0.2, 260);
 
   // 生成暖金大殿环境贴图 (IBL)，让鎏金大佛和导入的 .glb 写实金属/人物拥有真实高光反射
   try {
@@ -1193,14 +1197,14 @@
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   ground.userData.walkSurface = 'courtyard';
-  scene.add(ground);
+  beijing.add(ground);
   clickableGround.push(ground);
 
   const walkway = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.1, 34), marbleMat);
   walkway.position.set(0, 0.05, 11.5);
   walkway.receiveShadow = true;
   walkway.userData.walkSurface = 'courtyard';
-  scene.add(walkway);
+  beijing.add(walkway);
   clickableGround.push(walkway);
 
   // 真实清代官式反宇起翘黄琉璃瓦屋面（歇山/庑殿曲线坡面 + 翼角飞檐 + 斗拱 + 螭吻 + 脊兽）
@@ -1377,20 +1381,20 @@
   baseLower.position.set(0, 0.425, HALL_Z);
   baseLower.receiveShadow = true;
   baseLower.castShadow = true;
-  scene.add(baseLower);
+  beijing.add(baseLower);
 
   const baseUpper = new THREE.Mesh(new THREE.BoxGeometry(29.2, 0.8, 17.6), marbleMat);
   baseUpper.position.set(0, 1.25, HALL_Z);
   baseUpper.receiveShadow = true;
   baseUpper.castShadow = true;
-  scene.add(baseUpper);
+  beijing.add(baseUpper);
 
   for (let i = 0; i < 8; i++) {
     const step = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.21, 0.52), marbleMat);
     step.position.set(0, 0.105 + i * 0.205, -4.4 - i * 0.45);
     step.receiveShadow = true;
     step.castShadow = true;
-    scene.add(step);
+    beijing.add(step);
   }
   const dragonRamp = new THREE.Mesh(
     new THREE.BoxGeometry(2.38, 0.24, 4.18),
@@ -1405,7 +1409,7 @@
   dragonRamp.rotation.x = 0.42;
   dragonRamp.castShadow = true;
   dragonRamp.receiveShadow = true;
-  scene.add(dragonRamp);
+  beijing.add(dragonRamp);
 
   // 丹陛踏跺两侧垂带石、斜栏板与望柱（还原皇家御路三出陛规制）
   for (const sx of [-4.2, -1.28, 1.28, 4.2]) {
@@ -1414,22 +1418,22 @@
     curb.rotation.x = 0.42;
     curb.castShadow = true;
     curb.receiveShadow = true;
-    scene.add(curb);
+    beijing.add(curb);
   }
   for (const sx of [-4.2, 4.2]) {
     const slopeRail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.58, 4.15), marbleMat);
     slopeRail.position.set(sx, 1.32, -5.95);
     slopeRail.rotation.x = 0.42;
     slopeRail.castShadow = true;
-    scene.add(slopeRail);
+    beijing.add(slopeRail);
     const footPost = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.05, 0.28), marbleMat);
     footPost.position.set(sx, 0.52, -4.08);
     footPost.castShadow = true;
-    scene.add(footPost);
+    beijing.add(footPost);
     const footLotus = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), marbleMat);
     footLotus.scale.set(0.9, 1.25, 0.9);
     footLotus.position.set(sx, 1.12, -4.08);
-    scene.add(footLotus);
+    beijing.add(footLotus);
   }
 
   // 台基前檐与两侧汉白玉雕花勾栏、望柱与排水螭首（龙头吐水构件）
@@ -1437,34 +1441,34 @@
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.12, 0.28), marbleMat);
     post.position.set(bx, HALL_Y + 0.56, -7.85);
     post.castShadow = true;
-    scene.add(post);
+    beijing.add(post);
     const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.08, 10), marbleMat);
     collar.position.set(bx, HALL_Y + 1.14, -7.85);
-    scene.add(collar);
+    beijing.add(collar);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), marbleMat);
     ball.scale.set(0.92, 1.25, 0.92);
     ball.position.set(bx, HALL_Y + 1.28, -7.85);
-    scene.add(ball);
+    beijing.add(ball);
   }
   for (const [rx, rw] of [[-9.2, 10.0], [9.2, 10.0]]) {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.68, 0.15), marbleMat);
     rail.position.set(rx, HALL_Y + 0.42, -7.85);
     rail.castShadow = true;
-    scene.add(rail);
+    beijing.add(rail);
     const topBar = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.12, 0.22), marbleMat);
     topBar.position.set(rx, HALL_Y + 0.82, -7.85);
-    scene.add(topBar);
+    beijing.add(topBar);
   }
   // 台基东西两侧护栏
   for (const side of [-1, 1]) {
     const sx = side * 14.2;
     const sRail = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.68, 16.8), marbleMat);
     sRail.position.set(sx, HALL_Y + 0.42, HALL_Z);
-    scene.add(sRail);
+    beijing.add(sRail);
     for (let pz = -10.6; pz >= -24.6; pz -= 3.5) {
       const sp = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.1, 0.26), marbleMat);
       sp.position.set(sx, HALL_Y + 0.55, pz);
-      scene.add(sp);
+      beijing.add(sp);
     }
   }
   // 须弥座汉白玉排水螭首（台基前侧 6 尊）
@@ -1477,7 +1481,7 @@
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.28, 0.32), marbleMat);
     head.position.set(0, 0.04, 0.48);
     chishou.add(head);
-    scene.add(chishou);
+    beijing.add(chishou);
   }
 
   const hallFloor = new THREE.Mesh(
@@ -1488,7 +1492,7 @@
   hallFloor.position.set(0, HALL_Y + 0.015, HALL_Z);
   hallFloor.receiveShadow = true;
   hallFloor.userData.walkSurface = 'hall';
-  scene.add(hallFloor);
+  beijing.add(hallFloor);
   clickableGround.push(hallFloor);
 
   const mainHallGroup = new THREE.Group();
@@ -1580,7 +1584,7 @@
   sunBeam.rotation.x = 0.26;
   mainHallGroup.add(sunBeam);
 
-  scene.add(mainHallGroup);
+  beijing.add(mainHallGroup);
 
   function buildSideHall(side) {
     const g = new THREE.Group();
@@ -1610,7 +1614,7 @@
       g.add(col);
     }
     buildImperialRoof(g, 17.4, 7.2, 0.9 + 4.9, false);
-    scene.add(g);
+    beijing.add(g);
   }
   buildSideHall(-1);
   buildSideHall(1);
@@ -1619,24 +1623,24 @@
     const wall = new THREE.Mesh(new THREE.BoxGeometry(0.85, 4.6, 68), palaceRedMat);
     wall.position.set(side * 27.5, 2.3, -2);
     wall.receiveShadow = true;
-    scene.add(wall);
+    beijing.add(wall);
     const cap = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.45, 68.4), goldRoofMat);
     cap.position.set(side * 27.5, 4.82, -2);
-    scene.add(cap);
+    beijing.add(cap);
   }
   const rearWall = new THREE.Mesh(new THREE.BoxGeometry(56, 5.2, 0.9), palaceRedMat);
   rearWall.position.set(0, 2.6, -34);
-  scene.add(rearWall);
+  beijing.add(rearWall);
   const rearCap = new THREE.Mesh(new THREE.BoxGeometry(56.6, 0.5, 1.4), goldRoofMat);
   rearCap.position.set(0, 5.45, -34);
-  scene.add(rearCap);
+  beijing.add(rearCap);
 
   /* ================= 6. 殿内 3D 雕塑鎏金大佛 + 可热替换 .glb 主佛基座 ================= */
   const altar = new THREE.Mesh(new THREE.BoxGeometry(11.4, 1.35, 3.4), pillarRedMat);
   altar.position.set(0, HALL_Y + 0.675, -21.2);
   altar.castShadow = true;
   altar.receiveShadow = true;
-  scene.add(altar);
+  beijing.add(altar);
 
   const goldMat = new THREE.MeshStandardMaterial({
     color: 0xf4c852, metalness: 0.9, roughness: 0.2,
@@ -1657,7 +1661,7 @@
   function buildBuddha(scale, x, z, isMain) {
     const anchor = new THREE.Group();
     anchor.position.set(x, HALL_Y + 1.35, z);
-    scene.add(anchor);
+    beijing.add(anchor);
 
     const builtIn = new THREE.Group();
     builtIn.scale.setScalar(scale);
@@ -1795,11 +1799,11 @@
       new THREE.MeshStandardMaterial({ color: 0xb02e1f, roughness: 0.72 })
     );
     banner.position.set(fx, HALL_Y + 4.4, -17.5);
-    scene.add(banner);
+    beijing.add(banner);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.04, 8, 16), goldMat);
     ring.rotation.x = Math.PI / 2;
     ring.position.set(fx, HALL_Y + 6.3, -17.5);
-    scene.add(ring);
+    beijing.add(ring);
   }
 
   const cushions = [];
@@ -1984,7 +1988,7 @@
     prayerWheels.push({ mesh: wGroup, vel: 0 });
   }
   wheelRack.traverse(m => { if (m.isMesh) m.castShadow = true; });
-  scene.add(wheelRack);
+  beijing.add(wheelRack);
 
   // 雍和宫灵签祈愿案台（织锦桌旗 + 朱砂签筒 + 供烛小炉 + 灵签立牌）
   const lotGroup = new THREE.Group();
@@ -2113,7 +2117,7 @@
         g.add(patch);
       }
     }
-    scene.add(g);
+    beijing.add(g);
   }
 
   addRealisticTree(-11.2, 5.5, 1.15, true);
@@ -2146,7 +2150,7 @@
     pl.position.y = 1.56;
     g.add(pl);
     lanternLights.push(pl);
-    scene.add(g);
+    beijing.add(g);
   }
 
   // World-space flakes are depth-tested against the courtyard and drawn in one batch.
@@ -2203,7 +2207,7 @@
   }
   const snow = buildCourtyardSnow();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const snowEnabled = () => journal.snow ?? !reducedMotion.matches;
+  const snowEnabled = () => journal.snow ?? (beijing.visible && !reducedMotion.matches);
   const airParticles = [];
   for (let i = 0; i < 36; i++) {
     const m = new THREE.Mesh(
@@ -2521,6 +2525,7 @@
     root.add(aura);
 
     const nameSprite = makeNameSprite(label, isSelf);
+    nameSprite.visible = !isSelf;
     nameSprite.position.y = 2.08;
     root.add(nameSprite);
 
@@ -2540,6 +2545,7 @@
   }
 
   function surfaceYAt(x, z) {
+    if (!beijing.visible && z < -4.2) return HALL_Y * Math.min(1, (-4.2-z)/3.6);
     if (z <= -7.8 && Math.abs(x) <= 13.8) return HALL_Y;
     if (z > -7.8 && z < -4.2 && Math.abs(x) <= 4.3) {
       const f = THREE.MathUtils.clamp((-4.2 - z) / 3.6, 0, 1);
@@ -2826,7 +2832,7 @@
 
   function placeIncenseMarker() {
     if (!portraitScreen.matches || camState.inHallView || player.target || player.pose !== 'idle' ||
-        Math.hypot(player.x - burnerGroup.position.x, player.z - burnerGroup.position.z) > 14) {
+        Math.hypot(player.x - burnerGroup.position.x, player.z - burnerGroup.position.z) > 4.5) {
       incenseMarker.hidden = true;
       return;
     }
@@ -2897,12 +2903,23 @@
     camSmooth.dist += (camState.dist - camSmooth.dist) * rk;
 
     const portrait = portraitScreen.matches;
-    const r = portrait && !camState.inHallView ? camSmooth.dist * 0.93 : camSmooth.dist;
+    if (!beijing.visible && window.YHG3D?.mountainCamera) {
+      window.YHG3D.mountainCamera(camSmooth, portrait);
+      return;
+    }
+    // 庭院南侧屋檐会切入镜头，沿视线缩短跟随距离。
+    plaque.visible = player.z > -8.2 || !camState.inHallView;
+    const desired = camSmooth.dist * (portrait && !camState.inHallView ? .93 : 1);
+    const forward = Math.cos(camSmooth.yaw) * Math.cos(camSmooth.pitch);
+    const r = forward > 0 ? Math.min(desired, Math.max(5, ((portrait ? 21.4 : 18.4) - camState.target.z) / forward)) : desired;
     const cx = camState.target.x + Math.sin(camSmooth.yaw) * Math.cos(camSmooth.pitch) * r;
     const cy = Math.max(1.5, camState.target.y + Math.sin(camSmooth.pitch) * r);
     const cz = camState.target.z + Math.cos(camSmooth.yaw) * Math.cos(camSmooth.pitch) * r;
-    camera.position.set(cx, cy, cz);
-    camera.lookAt(camState.target.x, camState.target.y + (portrait ? -0.65 : camState.inHallView ? 0.8 : 1.5), camState.target.z - 4.0);
+    const inside = THREE.MathUtils.smoothstep(-camState.target.z, 9, 14);
+    camera.position.set(cx, cy - inside * Math.min(1.35, Math.max(0,cy-HALL_Y-2.8)), cz);
+    const framing = camState.inHallView ? (portrait ? -.55 : .5) :
+      (portrait ? (innerHeight < 650 ? -2.1 : -1.45) : -2.45);
+    camera.lookAt(camState.target.x, camState.target.y + framing, camState.target.z - 4.0);
   }
 
   /* ================= 12. 角色动画（内置关节 + .glb 骨骼动画融合） ================= */
@@ -3080,6 +3097,7 @@
     }
     if (act === 'lot') { walkPlayerTo(-7.6, 2.2, 'lot_arrive'); return; }
     if (act === 'incense') { walkPlayerTo(0, 4.6, 'incense_arrive'); return; }
+    if (act === 'wheel' && !beijing.visible) return;
     if (act === 'wheel') { walkPlayerTo(7.8, 2.2, 'wheel_arrive'); return; }
     if (customActions[act]) { customActions[act](); return; }
     if (act === 'sit') {
@@ -3734,7 +3752,7 @@
     crowdMode = !crowdMode;
     extraMonks.forEach(em => { em.mesh.root.visible = crowdMode; });
     const count = crowdMode ? 2 + extraMonks.length : 2;
-    document.getElementById('peer-count').textContent = count + ' / 100';
+
     document.getElementById('crowd-txt').textContent = count + '人共修';
     showToast(crowdMode ? '雍和宫正殿已聚 ' + count + ' 位香客共拜' : '已切换为 2 人清静共修');
   }
@@ -3781,7 +3799,10 @@
     pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
 
-    const propHits = raycaster.intersectObjects(clickableProps, false);
+    const propHits = raycaster.intersectObjects(clickableProps, false).filter(hit => {
+      for (let n = hit.object; n; n = n.parent) if (!n.visible) return false;
+      return true;
+    });
     if (propHits.length) {
       const obj = propHits[0].object;
       if (obj.userData.cushion) {
@@ -3792,7 +3813,7 @@
       if (obj.userData.propAction) { doAction(obj.userData.propAction); return; }
     }
 
-    const groundHits = raycaster.intersectObjects(clickableGround, false);
+    const groundHits = raycaster.intersectObjects(beijing.visible ? clickableGround : window.YHG3D.mountainGround, false);
     if (groundHits.length) {
       const pt = groundHits[0].point;
       walkPlayerTo(pt.x, pt.z, '');
@@ -3816,7 +3837,7 @@
   });
 
   window.addEventListener('resize', () => {
-    camera.fov = portraitScreen.matches ? 54 : 42;
+    camera.fov = portraitScreen.matches ? 54 : 51;
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -3978,14 +3999,14 @@
   const customArrivals = {};
   const extOnTick = [];
   window.YHG3D = {
-    renderer, scene, camera, skyDome, sunLight, ambLight, smokeParticles, MOODS, ground,
+    renderer, scene, beijing, camera, skyDome, sunLight, ambLight, smokeParticles, MOODS, ground,
     clickableProps, player, camState, journal, ginkgoCardMat, fallenGinkgoMat,
     HALL_Y, HALL_Z, plaque, mainHallGroup, mainBuddhaSlot, sideBuddhas: [sideBuddhaL, sideBuddhaR],
     marbleMat, palaceRedMat, pillarRedMat, goldRoofMat, hexieMat, darkEaveMat, bronzeMat,
     goldMat, antiqueGoldMat, buddhaFaceMat, turquoiseMat, hallLight, buddhaSpot, lanternLights,
     buildImperialRoof, createMonkMesh, applyRobeToMonk, animateMonk, walkPlayerTo, doAction,
     playSound, showToast, spawnZenWord, surfaceYAt, makeTex, allOverlays,
-    saveJournal, calcMerit, awardMerit, recordHallWorship, recordMindfulSitBonus, syncHallBadges,
+    syncSnowControl, updateDockActive, saveJournal, calcMerit, awardMerit, recordHallWorship, recordMindfulSitBonus, syncHallBadges,
     setCurrentHallId: id => { currentHallId = id || 'yonghegong'; },
     getCurrentHallId: () => currentHallId,
     onTick: extOnTick,
