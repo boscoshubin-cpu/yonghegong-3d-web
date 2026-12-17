@@ -168,6 +168,10 @@
         p.pose = 'walk';
         p.x = Math.max(-22, Math.min(22, p.x + worldDx * speed * dt));
         p.z = Math.max(-19.5, Math.min(24, p.z + worldDz * speed * dt));
+        if (typeof api.clampMountainWalk === 'function') {
+          const c = api.clampMountainWalk(p.x, p.z);
+          p.x = c.x; p.z = c.z;
+        }
         p.y = api.surfaceYAt(p.x, p.z);
         p.rotY = Math.atan2(worldDx, worldDz);
 

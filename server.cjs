@@ -73,18 +73,19 @@ function writeSse(res, eventName, payload) {
 /* ================= A. 全员实时同屏世界服务 (50人/殿自动分殿) ================= */
 const MAX_PER_HALL = 50;
 const worldSse = new Map();     // uid -> res
-const worldPlayers = new Map(); // uid -> { uid, hall, nickname, gender, robe, x, z, rotY, pose }
+const worldPlayers = new Map(); // uid -> { uid, temple, hall, nickname, gender, robe, x, z, rotY, pose }
 
-function pickHall() {
+function pickHall(temple) {
+  const prefix = (temple === 'jiuhua' ? 'jiuhua' : 'yonghegong') + ':';
   const counts = new Map();
   for (const p of worldPlayers.values()) {
     counts.set(p.hall, (counts.get(p.hall) || 0) + 1);
   }
   for (let i = 1; i <= 20; i++) {
-    const name = '大殿' + i;
+    const name = prefix + '大殿' + i;
     if ((counts.get(name) || 0) < MAX_PER_HALL) return name;
   }
-  return '大殿1';
+  return prefix + '大殿1';
 }
 
 function playersInHall(hall, excludeUid) {
@@ -293,10 +294,12 @@ const server = http.createServer(async (req, res) => {
     });
     res.write(': connected\n\n');
 
+    const temple = urlObj.searchParams.get('temple') === 'jiuhua' ? 'jiuhua' : 'yonghegong';
     const prev = worldPlayers.get(uid);
-    const hall = prev ? prev.hall : pickHall();
+    const hall = (prev && prev.temple === temple) ? prev.hall : pickHall(temple);
     const pObj = {
       uid,
+      temple,
       hall,
       nickname: cleanText(urlObj.searchParams.get('nickname'), 16) || '有缘香客',
       gender: urlObj.searchParams.get('gender') === '女' ? '女' : '男',
@@ -309,6 +312,13 @@ const server = http.createServer(async (req, res) => {
 
     worldSse.set(uid, res);
     worldPlayers.set(uid, pObj);
+    if (prev && prev.hall !== hall) {
+      broadcastHall(prev.hall, uid, 'player_leave', {
+        uid,
+        hallCount: countInHall(prev.hall),
+        totalOnline: worldPlayers.size
+      });
+    }
 
     const hCount = countInHall(hall);
     writeSse(res, 'world_init', {

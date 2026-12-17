@@ -167,8 +167,10 @@
       try { worldSse.close(); } catch (e) {}
       worldSse = null;
     }
+    const curTemple = typeof api.getCurrentTemple === 'function' ? api.getCurrentTemple() : 'yonghegong';
     const qs = new URLSearchParams({
       uid: me.uid,
+      temple: curTemple,
       nickname: me.nickname,
       gender: me.gender,
       robe: journal.robe || 'saffron',
@@ -194,7 +196,8 @@
         spawnRemotePlayer(d.player);
         updateOnlineBadge(d.hallCount || (remotePlayers.size + 1), d.totalOnline || 1);
         if (d.player && d.player.nickname) {
-          showToast('香客「' + d.player.nickname + '」步入雍和宫', 2200);
+          const tName = (typeof api.getCurrentTemple === 'function' && api.getCurrentTemple() === 'jiuhua') ? '九华山' : '雍和宫';
+          showToast('香客「' + d.player.nickname + '」步入' + tName, 2200);
         }
       } catch (err) {}
     });
@@ -248,6 +251,9 @@
   }
 
   connectWorld();
+  if (Array.isArray(api.onTempleChange)) {
+    api.onTempleChange.push(() => connectWorld());
+  }
 
   /* ================= 4. 点击场景内其他真人：合掌致意 ================= */
   const canvas = document.getElementById('webgl');

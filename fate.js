@@ -232,7 +232,7 @@
   let demoMode = false;
 
   const DEMO_POOL = [
-    { nickname: '苏晚', gender: '女', city: '北京', hobbies: ['逛展', '咖啡', '摄影', '读书'], wish: '愿遇合拍之人，周末一起逛雍和宫、看展喝咖啡。' },
+    { nickname: '苏晚', gender: '女', city: '北京', hobbies: ['逛展', '咖啡', '摄影', '读书'], wish: '愿遇合拍之人，周末一起逛古刹、看展喝咖啡。' },
     { nickname: '林知夏', gender: '女', city: '上海', hobbies: ['咖啡', '电影', '美食', '旅行'], wish: '希望遇到真诚温柔、愿意一起探索城市的人。' },
     { nickname: '沈清川', gender: '男', city: '北京', hobbies: ['徒步', '摄影', '咖啡', '音乐'], wish: '愿得一人心，一起爬山看秋色，三餐四季。' },
     { nickname: '周景行', gender: '男', city: '杭州', hobbies: ['逛展', '读书', '旅行', '健身'], wish: '慢一点也没关系，重要的是同行的人。' },
@@ -345,7 +345,8 @@
     document.getElementById('p-name').textContent = p.nickname;
     document.getElementById('p-meta').textContent = p.gender + ' · ' + p.city + (demoMode ? '（演示有缘人）' : ' · 实时在线');
     document.getElementById('p-score').textContent = '缘分 ' + (data.score || 92) + '%';
-    document.getElementById('p-reason').textContent = data.reason || '同刻入雍和宫求缘';
+    const tName = api.getCurrentTemple && api.getCurrentTemple() === 'jiuhua' ? '九华山' : '雍和宫';
+    document.getElementById('p-reason').textContent = data.reason || ('同刻入' + tName + '求缘');
     document.getElementById('p-wish').textContent = '“' + (p.wish || '愿得一人心，白首不相离') + '”';
 
     const hWrap = document.getElementById('p-hobbies');
@@ -360,7 +361,7 @@
 
     if (floatTxt) floatTxt.textContent = '已结缘：' + p.nickname + '（' + p.city + ' · ' + p.gender + '）';
     chatLog.replaceChildren();
-    appendChat('sys', '你们在雍和宫姻缘红绸古树下相遇了，礼貌打个招呼吧');
+    appendChat('sys', '你们在' + tName + '姻缘红绸古树下相遇了，礼貌打个招呼吧');
     showFateView('match');
     spawnPartner3D(p);
     playSound('bell');
@@ -556,7 +557,7 @@
           const replies = [
             '好巧，我也在' + p.city + '，平时也很喜欢' + (p.hobbies[0] || '逛展') + '！',
             '刚才在红绸树下许愿，没想到真能刷到同频的人～',
-            '你也常来雍和宫吗？红墙银杏配红绸真的很有氛围。'
+            (api.getCurrentTemple && api.getCurrentTemple() === 'jiuhua' ? '你也常来九华山吗？松风古刹配红绸真的很有氛围。' : '你也常来雍和宫吗？红墙银杏配红绸真的很有氛围。')
           ];
           appendChat('peer', p.nickname + '：' + replies[Math.floor(Math.random() * replies.length)]);
           playSound('jade');

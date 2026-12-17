@@ -33,8 +33,8 @@
       id: 'dusk',
       seal: 'dusk',
       name: '斜阳碑影',
-      envLabel: '暮色 · 斜阳红墙',
-      clue: '切至「暮色」，西侧石灯斜影指向银杏根际的暗红封匣。',
+      envLabel: '暮色 · 斜阳古刹',
+      clue: '切至「暮色」，西侧石灯斜影指向古树根际的暗红封匣。',
       x: -4.8,
       z: 11.8,
       color: 0xf28b50,
@@ -97,12 +97,12 @@
 
   const FALLBACK_CAPSULES = [
     { id: 'local_day_1', author: '京华听松', city: '北京', seal: 'day', wish: '愿今年所谋之事如秋阳朗照，步步生金，贵人自来。', blessings: 12 },
-    { id: 'local_day_2', author: '青禾居士', city: '杭州', seal: 'day', wish: '在雍和宫殿前晒了十分钟太阳，愿掘出这只愿瓶的你万事顺遂。', blessings: 9 },
-    { id: 'local_dusk_1', author: '晚照归舟', city: '南京', seal: 'dusk', wish: '斜阳染红墙时许下的愿：慢一点也没关系，终会抵达想去的地方。', blessings: 15 },
+    { id: 'local_day_2', author: '青禾居士', city: '杭州', seal: 'day', wish: '在山寺殿前晒了十分钟太阳，愿掘出这只愿瓶的你万事顺遂。', blessings: 9 },
+    { id: 'local_dusk_1', author: '晚照归舟', city: '南京', seal: 'dusk', wish: '斜阳染古刹时许下的愿：慢一点也没关系，终会抵达想去的地方。', blessings: 15 },
     { id: 'local_dusk_2', author: '疏影横斜', city: '成都', seal: 'dusk', wish: '愿工作少些内耗，多些欢喜，傍晚总有好风相迎。', blessings: 7 },
-    { id: 'local_night_1', author: '夜泊听钟', city: '苏州', seal: 'night', wish: '深夜来雍和宫点一盏心灯，愿所有熬过的夜都化作明晨的底气。', blessings: 18 },
+    { id: 'local_night_1', author: '夜泊听钟', city: '苏州', seal: 'night', wish: '深夜来山寺点一盏心灯，愿所有熬过的夜都化作明晨的底气。', blessings: 18 },
     { id: 'local_night_2', author: '望舒', city: '上海', seal: 'night', wish: '若你在夜色里掘出这瓶星光，愿你今夜好眠，明朝无忧。', blessings: 11 },
-    { id: 'local_snow_1', author: '踏雪寻梅', city: '哈尔滨', seal: 'snow', wish: '红墙落雪最宜藏愿：愿旧岁风霜尽散，来年花开满途。', blessings: 21 },
+    { id: 'local_snow_1', author: '踏雪寻梅', city: '哈尔滨', seal: 'snow', wish: '古刹落雪最宜藏愿：愿旧岁风霜尽散，来年花开满途。', blessings: 21 },
     { id: 'local_snow_2', author: '知秋', city: '北京', seal: 'snow', wish: '把一张上上签封在雪里，谁在雪天挖到，便把这份好运分你一半。', blessings: 14 },
     { id: 'local_coop_1', author: '清风明月', city: '长安', seal: 'coop', wish: '同殿相逢即是缘，愿与你共分这一匣檀香福泽，所愿皆成。', blessings: 24 }
   ];
@@ -110,7 +110,7 @@
   const WISH_TEMPLATES = [
     '愿事业更上一层楼，所行皆坦途。',
     '愿掘出这只愿瓶的有缘人，近日常遇好消息。',
-    '把焦虑留在红墙外，带一身清风回去。',
+    '把焦虑留在山门外，带一身清风回去。',
     '愿家人平安顺遂，四季三餐安暖。'
   ];
 
@@ -491,7 +491,7 @@
     if (state.collected.length > 24) state.collected.length = 24;
     saveState();
 
-    awardMerit(meritGain, activeSecret.name);
+    awardMerit(activeSecret.name, meritGain, true);
     playSound('bell');
     spawnZenWord('启封 · ' + activeSecret.name);
 
@@ -537,7 +537,7 @@
       saveState();
       revBlessBtn.disabled = true;
       revBlessBtn.textContent = '已回赠祝愿 ✓';
-      awardMerit(8, '回赠祝愿');
+      awardMerit('回赠祝愿', 8, true);
       playSound('bow');
       spawnZenWord('善念回响');
       showToast('已向「' + (currentRevealed.author || '有缘香客') + '」回赠一缕祝愿', 2600);
@@ -576,7 +576,7 @@
 
       const payload = {
         uid: id ? id.uid : '',
-        author: (id && id.nickname) || '雍和宫香客',
+        author: (id && id.nickname) || (api.getCurrentTemple && api.getCurrentTemple() === 'jiuhua' ? '九华山香客' : '雍和宫香客'),
         city,
         seal: selectedBurySeal,
         wish,
@@ -599,7 +599,7 @@
       player.pose = 'bow';
       player.poseUntil = api.getClockTime() + 1.4;
       spawnBuryRipple(player.x, player.z, (SECRETS.find(s => s.id === selectedBurySeal) || SECRETS[0]).color);
-      awardMerit(15, '埋藏愿瓶');
+      awardMerit('埋藏愿瓶', 15, true);
       playSound('jade');
       spawnZenWord('封愿入土');
       showToast('已以「' + sealInfo.name + '」埋下愿瓶，有缘人切至此天色即可掘出 ✨', 3600);

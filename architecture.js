@@ -819,12 +819,12 @@
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.72, 10), bronzeMat);
     leg.position.set(Math.cos(a) * 0.85, 1.02, 2.2 + Math.sin(a) * 0.85);
     leg.castShadow = true;
-    api.beijing.add(leg);
+    scene.add(leg);
   }
   const dingBand = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.055, 8, 28), antiqueGoldMat);
   dingBand.rotation.x = Math.PI / 2;
   dingBand.position.set(0, 1.72, 2.2);
-  api.beijing.add(dingBand);
+  scene.add(dingBand);
 
   /* ================= 7. 微动态：嘛呢经幡随风轻摆 & 酥油灯火摇曳 ================= */
   onTick.push(t => {

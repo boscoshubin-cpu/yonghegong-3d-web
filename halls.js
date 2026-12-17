@@ -817,8 +817,18 @@
     if(detail.children.length) mount.add(detail);
   }
 
-  chooser.addEventListener('change', () => { focusedIndex = chooser.selectedIndex; });
-  api.inspectedFigure = () => placed[activeHallId][focusedIndex];
+  chooser.addEventListener('change', () => {
+    focusedIndex = chooser.selectedIndex;
+    const fig = api.inspectedFigure();
+    const pt = document.getElementById('statue-plaque-title');
+    if (pt && fig && fig.name) pt.textContent = fig.name;
+  });
+  api.inspectedFigure = () => {
+    if (!api.beijing.visible && typeof api.getJiuhuaInspectedFigure === 'function') {
+      return api.getJiuhuaInspectedFigure();
+    }
+    return placed[activeHallId][focusedIndex];
+  };
 
   function makeHallRoot(id) {
     const g = new THREE.Group();

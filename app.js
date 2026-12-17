@@ -31,8 +31,9 @@
     { tier: '六阶', name: '圆融自在', req: 4500 }
   ];
   const ALL_HALL_IDS = ['yonghemen', 'yonghegong', 'yongyou', 'falun', 'wanfu'];
+  const JIUHUA_HALL_IDS = ['huacheng', 'roushen', 'baisui', 'tiantai', 'zhiyuan'];
   const HALL_NAMES = {
-    huacheng: '化城寺', roushen: '肉身宝殿', baisui: '百岁宫', tiantai: '天台禅寺', zhiyuan: '祗园禅寺',
+    huacheng: '化城寺', roushen: '肉身宝殿', baisui: '百岁宫', tiantai: '天台禅寺', zhiyuan: '祇园禅寺',
     yonghemen: '雍和门殿', yonghegong: '雍和宫殿', yongyou: '永佑殿', falun: '法轮殿', wanfu: '万福阁'
   };
   const DAILY_CAPS = { wood: 40, beads: 40, hands: 20, bow: 40, incense: 36, wheel: 36, sit: 60 };
@@ -106,12 +107,20 @@
       const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
       if (raw && typeof raw === 'object') Object.assign(base, raw);
     } catch (e) {}
-    if (typeof base.merit !== 'number' || Number.isNaN(base.merit)) {
-      base.merit = Math.floor(
+    // P0: 存档自愈（修复旧版愿瓶参数写反导致的字符串拼接或 NaN 损坏）
+    if (!Number.isFinite(base.merit)) {
+      const parsed = Number.parseInt(String(base.merit || ''), 10);
+      const recomputed = Math.floor(
         (base.wood || 0) * 0.5 + Math.floor((base.beads || 0) / 9) +
         (base.bow || 0) * 2 + (base.hands || 0) +
         Math.floor((base.sit || 0) / 15) + (base.wheel || 0) * 2 + (base.incense || 0) * 4
       );
+      base.merit = Number.isFinite(parsed) && parsed >= 0 ? Math.max(parsed, recomputed) : recomputed;
+    }
+    if (base.daily && base.daily.meritByAct && typeof base.daily.meritByAct === 'object') {
+      for (const k of Object.keys(base.daily.meritByAct)) {
+        if (!Number.isFinite(base.daily.meritByAct[k])) base.daily.meritByAct[k] = 0;
+      }
     }
     return base;
   }
@@ -206,13 +215,23 @@
       syncHallBadges();
       awardMerit('hall', 15, true);
       const hName = HALL_NAMES[hid] || '本殿';
-      if (d.hallsVisited.length >= ALL_HALL_IDS.length && !d.hallsBonusClaimed) {
-        d.hallsBonusClaimed = true;
+      // P2: 按名刹分算五殿巡礼进度，避免雍和宫与九华山混计 5/5
+      const isJiuhua = JIUHUA_HALL_IDS.includes(hid);
+      const templeIds = isJiuhua ? JIUHUA_HALL_IDS : ALL_HALL_IDS;
+      const templeKey = isJiuhua ? 'jiuhua' : 'yonghegong';
+      const templeCount = d.hallsVisited.filter(id => templeIds.includes(id)).length;
+      d.hallsBonusClaimedByTemple = d.hallsBonusClaimedByTemple || {};
+      const alreadyClaimed = templeKey === 'yonghegong'
+        ? (d.hallsBonusClaimed || d.hallsBonusClaimedByTemple.yonghegong)
+        : d.hallsBonusClaimedByTemple[templeKey];
+      if (templeCount >= templeIds.length && !alreadyClaimed) {
+        d.hallsBonusClaimedByTemple[templeKey] = true;
+        if (templeKey === 'yonghegong') d.hallsBonusClaimed = true;
         awardMerit('hall', 40, true);
         playSound('bell');
-        showToast('五殿巡礼圆满！点亮「' + hName + '」并获圆满福德 +55', 4200);
+        showToast((isJiuhua ? '九华山' : '雍和宫') + '五殿巡礼圆满！点亮「' + hName + '」并获圆满福德 +55', 4200);
       } else {
-        showToast('点亮「' + hName + '」今日巡拜印记（+15 福德 · ' + Math.min(5,d.hallsVisited.length) + '/5）', 3200);
+        showToast('点亮「' + hName + '」今日巡拜印记（+15 福德 · ' + Math.min(5, templeCount) + '/5）', 3200);
       }
       saveJournal();
     }
@@ -2224,7 +2243,8 @@
     const enabled = snowEnabled();
     snowButton.setAttribute('aria-pressed', String(enabled));
     document.getElementById('snow-txt').textContent = enabled ? '飘雪 · 开' : '飘雪 · 关';
-    for (const particle of airParticles) particle.mesh.visible = !enabled;
+    // P1: 金秋银杏落叶仅在雍和宫显示，避免飘进九华山松林
+    for (const particle of airParticles) particle.mesh.visible = !enabled && beijing.visible;
   }
   snowButton.addEventListener('click', () => {
     journal.snow = !snowEnabled();
@@ -2545,7 +2565,15 @@
   }
 
   function surfaceYAt(x, z) {
-    if (!beijing.visible && z < -4.2) return HALL_Y * Math.min(1, (-4.2-z)/3.6);
+    // P1: 九华山两侧石台在 z ∈ [-7.8, -4.2] 且 |x| > 4.25 处为平顶高台，防止角色陷地
+    if (!beijing.visible) {
+      if (z <= -7.8) return HALL_Y;
+      if (z < -4.2) {
+        if (Math.abs(x) > 4.25) return HALL_Y;
+        return HALL_Y * THREE.MathUtils.clamp((-4.2 - z) / 3.6, 0, 1);
+      }
+      return 0.08;
+    }
     if (z <= -7.8 && Math.abs(x) <= 13.8) return HALL_Y;
     if (z > -7.8 && z < -4.2 && Math.abs(x) <= 4.3) {
       const f = THREE.MathUtils.clamp((-4.2 - z) / 3.6, 0, 1);
@@ -2881,13 +2909,16 @@
   function updateCamera(dt) {
     if (!inspectBar.hidden) {
       const figure = window.YHG3D.inspectedFigure();
+      if (!figure) return;
+      const fz = figure.z != null ? figure.z : -21.4;
+      const fBaseY = figure.baseY != null ? figure.baseY : (HALL_Y + 1.35);
       const angle = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const radius = Math.max(figure.height * 0.66 / angle,
         (figure.width || figure.height * 0.77) * 0.56 / (camera.aspect * angle)) + 0.35;
-      const elevation = HALL_Y + 1.35 + figure.height * 0.53;
+      const elevation = fBaseY + figure.height * 0.53;
       camera.position.set(figure.x + Math.sin(inspectAngle) * radius, elevation + 0.20,
-        -21.4 + Math.cos(inspectAngle) * radius);
-      camera.lookAt(figure.x, elevation, -21.4);
+        fz + Math.cos(inspectAngle) * radius);
+      camera.lookAt(figure.x, elevation, fz);
       return;
     }
     const goalX = player.x;
@@ -3075,8 +3106,12 @@
 
   function walkPlayerTo(x, z, arrival, customY) {
     fadeHint();
-    const clampedX = THREE.MathUtils.clamp(x, -22, 22);
-    const clampedZ = THREE.MathUtils.clamp(z, -19.5, 24);
+    let clampedX = THREE.MathUtils.clamp(x, -22, 22);
+    let clampedZ = THREE.MathUtils.clamp(z, -19.5, 24);
+    if (window.YHG3D && typeof window.YHG3D.clampMountainWalk === 'function') {
+      const pt = window.YHG3D.clampMountainWalk(clampedX, clampedZ);
+      clampedX = pt.x; clampedZ = pt.z;
+    }
     player.target = { x: clampedX, z: clampedZ, arrival: arrival || '', customY: customY };
     player.pose = 'walk';
     player.poseUntil = 0;
@@ -3097,7 +3132,7 @@
     }
     if (act === 'lot') { walkPlayerTo(-7.6, 2.2, 'lot_arrive'); return; }
     if (act === 'incense') { walkPlayerTo(0, 4.6, 'incense_arrive'); return; }
-    if (act === 'wheel' && !beijing.visible) return;
+    if (act === 'wheel' && !beijing.visible) { if (customActions.jiuhua_bell) customActions.jiuhua_bell(); return; }
     if (act === 'wheel') { walkPlayerTo(7.8, 2.2, 'wheel_arrive'); return; }
     if (customActions[act]) { customActions[act](); return; }
     if (act === 'sit') {
@@ -3191,7 +3226,7 @@
       if (clockTime >= actionCooldowns.incense) {
         actionCooldowns.incense = clockTime + 15;
         const g = awardMerit('incense', 12, false);
-        if (g > 0) showToast('乾隆宝鼎敬奉三炷高香 · 福德 +' + g);
+        if (g > 0) showToast((beijing.visible ? '乾隆宝鼎' : '九华宝鼎') + '敬奉三炷高香 · 福德 +' + g);
       } else {
         showToast('香火正旺 · 静候片刻再续清香');
       }
@@ -3521,7 +3556,7 @@
     if (newly) {
       renderBeadMats();
       playSound('bell');
-      showToast('解锁雍和宫手串「' + newly.name + '」', 3400);
+      showToast('解锁禅意手串「' + newly.name + '」', 3400);
     }
   }
 
@@ -3556,7 +3591,11 @@
     if (noEl) noEl.textContent = lot.no || '第一签 · 乾宫';
     document.getElementById('lot-seal').textContent = lot.rank.slice(0, 1);
     document.getElementById('lot-rank').textContent = lot.rank + ' · ' + lot.title;
-    document.getElementById('lot-poem').innerHTML = lot.lines.join('<br>');
+    const poemLines = beijing.visible ? lot.lines : lot.lines.map(l => l
+      .replace(/红墙金瓦/g, '九华云海')
+      .replace(/金秋银杏满宫墙/g, '九华松风入古刹')
+      .replace(/红墙之外/g, '山门之外'));
+    document.getElementById('lot-poem').innerHTML = poemLines.join('<br>');
     const decEl = document.getElementById('lot-decode');
     if (decEl) decEl.textContent = lot.decode || '';
     document.getElementById('lot-advice').textContent = lot.advice;
@@ -3754,7 +3793,7 @@
     const count = crowdMode ? 2 + extraMonks.length : 2;
 
     document.getElementById('crowd-txt').textContent = count + '人共修';
-    showToast(crowdMode ? '雍和宫正殿已聚 ' + count + ' 位香客共拜' : '已切换为 2 人清静共修');
+    showToast(crowdMode ? (beijing.visible ? '雍和宫正殿' : '九华山正殿') + '已聚 ' + count + ' 位香客共拜' : '已切换为 2 人清静共修');
   }
   document.getElementById('btn-crowd').onclick = toggleCrowd;
   document.getElementById('room-pill').onclick = toggleCrowd;
@@ -3869,6 +3908,10 @@
       } else {
         player.x += dx / d * speed;
         player.z += dz / d * speed;
+        if (window.YHG3D && typeof window.YHG3D.clampMountainWalk === 'function') {
+          const pt = window.YHG3D.clampMountainWalk(player.x, player.z);
+          player.x = pt.x; player.z = pt.z;
+        }
         player.y = surfaceYAt(player.x, player.z);
         player.rotY = Math.atan2(dx, dz);
       }
@@ -3911,7 +3954,11 @@
       }
     } else if (clockTime >= companion.until) {
       companion.stepIdx = (companion.stepIdx + 1) % companionPlan.length;
-      companion.target = companionPlan[companion.stepIdx];
+      const nextStep = companionPlan[companion.stepIdx];
+      // P2: 九华山模式下转经筒已隐藏，将师兄该步改为前往幽冥古铜钟礼拜
+      companion.target = (!beijing.visible && nextStep.x === 7.8 && nextStep.z === 2.2)
+        ? { x: 9.2, z: 10.4, pose: 'hands', dur: 4.5, rotY: Math.PI }
+        : nextStep;
       companion.pose = 'walk';
     }
     if (companion.pose === 'bow') companion.pulse = (companion.pulse + dt * 0.55) % 1;
@@ -4011,6 +4058,7 @@
     getCurrentHallId: () => currentHallId,
     onTick: extOnTick,
     onMoodChange,
+    onTempleChange: [],
     getClockTime: () => clockTime,
     registerAction: (name, fn) => { customActions[name] = fn; },
     registerArrival: (name, fn) => { customArrivals[name] = fn; }

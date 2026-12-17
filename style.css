@@ -2289,7 +2289,9 @@ body[data-mobile-menu=halls] #hall-panel, body[data-mobile-menu=tools] #tool-pan
 .hall-tab small {order:2;margin-left:auto;color:#e7d6bb;font:12px var(--sans);letter-spacing:.06em}
 .hall-tabs .hall-tab.blessed::after {content:'印';border:1px solid currentColor;padding:1px 2px;border-radius:3px}
 .deity-card {box-shadow:none;background:#0002;min-width:0;padding:12px;border:0;border-radius:12px}
-.deity-card::before,.deity-head,.deity-wish {display:none}
+.deity-card::before,.deity-toggle {display:none}
+.deity-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.deity-wish { display: block; margin-bottom: 6px; }
 .deity-card .deity-desc,.deity-card.collapsed .deity-desc {display:block;font:13px/1.7 var(--sans);color:#e4ddcd;margin:0}
 body[data-mobile-menu=tools] #tool-panel {grid-template-columns:repeat(2,minmax(0,1fr))}
 #tool-panel .pill {background:#fff3d70d;color:var(--paper);height:44px;border-radius:12px;justify-content:center;font-size:13px;white-space:nowrap;cursor:pointer;border:1px solid #f8d29321}
@@ -2353,4 +2355,4 @@ body[data-mobile-menu]:not([data-mobile-menu=""]) :is(.capsule-radar,.toast,.sit
  .cap-radar-sub {display:none}
 }
 
-body.jiuhua [data-act="wheel"] { display: none !important; }
+/* 九华山模式下原转经按钮动态切换为撞钟按钮 */
